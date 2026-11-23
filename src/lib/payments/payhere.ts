@@ -1,10 +1,12 @@
 import "server-only";
-import type { PaymentProvider, CreateIntentInput, CreateIntentResult } from "./provider";
+import type { PaymentProvider, CreateIntentInput, CreateIntentResult, RefundInput, RefundResult } from "./provider";
 import { PAYHERE_CHECKOUT_URL, buildPayhereFields } from "./payhere-checkout";
+import { payhereRefund } from "./payhere-refund";
 
 // Sri Lankan gateway (hosted checkout). The browser POSTs the signed fields to
-// PayHere; the payment result arrives on notify_url (TASK-NEXT-001b), which
-// verifies md5sig and records PayHere's payment_id. Refunds: TASK-NEXT-001c.
+// PayHere; the payment result arrives on /api/webhooks/payhere, which
+// verifies md5sig and records PayHere's payment_id. Refunds go through the
+// Merchant API (./payhere-refund) with a Business App ID/secret.
 function config() {
   const merchantId = process.env.PAYHERE_MERCHANT_ID;
   const merchantSecret = process.env.PAYHERE_MERCHANT_SECRET;
@@ -42,7 +44,18 @@ export const payhereProvider: PaymentProvider = {
     };
   },
 
-  async refund() {
-    throw new Error("PayHere refunds are not configured yet.");
+  async refund(input: RefundInput): Promise<RefundResult> {
+    const appId = process.env.PAYHERE_APP_ID;
+    const appSecret = process.env.PAYHERE_APP_SECRET;
+    if (!appId || !appSecret) {
+      throw new Error("PayHere refunds are not configured. Set PAYHERE_APP_ID and PAYHERE_APP_SECRET.");
+    }
+    const sandbox = process.env.PAYHERE_SANDBOX !== "false";
+    const { refundId } = await payhereRefund(
+      { appId, appSecret, sandbox },
+      { paymentId: input.providerPaymentId, amountMinor: input.amountMinor, description: input.reason ?? "" },
+    );
+    // status 1 = "Successfully processed the refund".
+    return { providerRefundId: refundId, status: "succeeded" };
   },
 };

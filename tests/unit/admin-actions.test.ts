@@ -7,7 +7,8 @@ const h = vi.hoisted(() => ({
   perm: vi.fn(async (_p: string): Promise<{ ok: true; ctx: unknown } | { ok: false; error: string }> => ({ ok: true, ctx: { userId: "admin-1", role: "admin", permissions: [] } })),
   shipped: vi.fn(async () => {}),
   refunded: vi.fn(async () => {}),
-  gatewayRefund: vi.fn(async () => ({ providerRefundId: "re_1", status: "succeeded" })),
+  gatewayRefund: vi.fn(async (_i: unknown) => ({ providerRefundId: "re_1", status: "succeeded" })),
+  providerName: null as string | null,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -21,7 +22,12 @@ vi.mock("@/lib/supabase/admin", () => ({
   },
 }));
 vi.mock("@/lib/email/order", () => ({ sendOrderShipped: h.shipped, sendOrderRefunded: h.refunded }));
-vi.mock("@/lib/payments", () => ({ getPaymentProvider: () => ({ refund: h.gatewayRefund }) }));
+vi.mock("@/lib/payments", () => ({
+  paymentProviderByName: (name: string | null) => {
+    h.providerName = name;
+    return name === "stripe" || name === "payhere" ? { name, refund: h.gatewayRefund } : null;
+  },
+}));
 
 import { importProductsCsv } from "@/lib/admin/csv-actions";
 import { transitionOrder, createRefund } from "@/lib/admin/order-actions";
@@ -169,6 +175,29 @@ describe("createRefund", () => {
     h.responder = base;
     await createRefund({ orderId: "o1", amountMinor: 1000, reason: "", restock: false });
     expect(of("orders", "update")[0].payload).toEqual({ status: "refunded" });
+  });
+
+  it("refunds through the payment's own provider and passes the reason", async () => {
+    h.responder = (c) =>
+      c.table === "payments" && c.op === "select"
+        ? { data: { id: "pay1", provider_payment_id: "320027150501", provider: "payhere" } }
+        : base(c);
+    expect(await createRefund({ orderId: "o1", amountMinor: 400, reason: "Out of stock", restock: false })).toEqual({ ok: true });
+    expect(h.providerName).toBe("payhere");
+    expect(h.gatewayRefund).toHaveBeenCalledWith(expect.objectContaining({
+      providerPaymentId: "320027150501", amountMinor: 400, reason: "Out of stock",
+    }));
+  });
+
+  it("rejects an unknown provider before recording a refund", async () => {
+    h.responder = (c) =>
+      c.table === "payments" && c.op === "select"
+        ? { data: { id: "pay1", provider_payment_id: "x1", provider: "cod" } }
+        : base(c);
+    expect(await createRefund({ orderId: "o1", amountMinor: 400, reason: "", restock: false }))
+      .toEqual({ ok: false, error: 'Refunds via "cod" are not supported' });
+    expect(of("refunds")).toHaveLength(0);
+    expect(h.gatewayRefund).not.toHaveBeenCalled();
   });
 
   it("gateway failure marks the refund failed and leaves the order alone", async () => {

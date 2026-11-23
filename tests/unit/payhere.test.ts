@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createHash } from "node:crypto";
 import {
   formatPayhereAmount, payhereCheckoutHash, splitName, buildPayhereFields, PAYHERE_CHECKOUT_URL,
+  PAYHERE_STATUS, parsePayhereNotify, payhereNotifySig, verifyPayhereNotify,
 } from "@/lib/payments/payhere-checkout";
 
 const md5 = (s: string) => createHash("md5").update(s).digest("hex").toUpperCase();
@@ -63,5 +64,43 @@ describe("buildPayhereFields", () => {
   });
   it("exposes sandbox and live endpoints", () => {
     expect(PAYHERE_CHECKOUT_URL.sandbox).toContain("sandbox.payhere.lk");
+  });
+});
+
+describe("PayHere notify", () => {
+  const secret = "notify-secret";
+  const base = {
+    merchant_id: "1211149", order_id: "ord-1", payment_id: "320025071278",
+    payhere_amount: "2465.00", payhere_currency: "LKR", status_code: "2", method: "VISA",
+  };
+  const sign = (f: typeof base) =>
+    md5(f.merchant_id + f.order_id + f.payhere_amount + f.payhere_currency + f.status_code + md5(secret));
+  const form = (f: Record<string, string>) => new URLSearchParams(f);
+
+  it("parses and verifies a correctly signed notice", () => {
+    const n = parsePayhereNotify(form({ ...base, md5sig: sign(base) }))!;
+    expect(n.paymentId).toBe("320025071278");
+    expect(payhereNotifySig(n, secret)).toBe(sign(base));
+    expect(verifyPayhereNotify(n, "1211149", secret)).toBe(true);
+  });
+  it("accepts a lowercase md5sig", () => {
+    const n = parsePayhereNotify(form({ ...base, md5sig: sign(base).toLowerCase() }))!;
+    expect(verifyPayhereNotify(n, "1211149", secret)).toBe(true);
+  });
+  it("rejects tampered fields, wrong secret and other merchants", () => {
+    const sig = sign(base);
+    expect(verifyPayhereNotify(parsePayhereNotify(form({ ...base, payhere_amount: "1.00", md5sig: sig }))!, "1211149", secret)).toBe(false);
+    expect(verifyPayhereNotify(parsePayhereNotify(form({ ...base, status_code: "2", md5sig: sig }))!, "1211149", "other")).toBe(false);
+    expect(verifyPayhereNotify(parsePayhereNotify(form({ ...base, md5sig: sig }))!, "9999999", secret)).toBe(false);
+    expect(verifyPayhereNotify(parsePayhereNotify(form({ ...base, md5sig: "short" }))!, "1211149", secret)).toBe(false);
+  });
+  it("returns null when a required field is missing", () => {
+    expect(parsePayhereNotify(form({ ...base }))).toBeNull();
+    const noId: Record<string, string> = { ...base, md5sig: sign(base) };
+    delete noId.payment_id;
+    expect(parsePayhereNotify(form(noId))).toBeNull();
+  });
+  it("exposes PayHere status codes", () => {
+    expect(PAYHERE_STATUS).toEqual({ success: "2", pending: "0", canceled: "-1", failed: "-2", chargedback: "-3" });
   });
 });

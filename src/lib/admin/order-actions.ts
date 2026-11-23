@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkPerm } from "@/lib/auth/guards";
 import { assertTransition, commitsStockBeforePayment, type OrderPaymentMethod } from "@/lib/orders/state-machine";
-import { getPaymentProvider } from "@/lib/payments";
+import { paymentProviderByName } from "@/lib/payments";
 import type { OrderStatus } from "@/lib/types";
 import { awardOrderPoints, reverseOrderPoints } from "@/lib/loyalty/service";
 import { trackingSchema, type TrackingInput } from "@/lib/validation/admin";
@@ -110,6 +110,9 @@ export async function createRefund(input: RefundInputForm): Promise<{ ok: boolea
   const { data: payment } = await db
     .from("payments").select("id,provider_payment_id,provider").eq("order_id", input.orderId).maybeSingle();
   if (!payment?.provider_payment_id) return { ok: false, error: "No captured payment to refund" };
+  // Refund through the gateway that took the payment, not the current checkout default.
+  const gateway = paymentProviderByName(payment.provider);
+  if (!gateway) return { ok: false, error: `Refunds via "${payment.provider}" are not supported` };
 
   const idempotencyKey = crypto.randomUUID();
 
@@ -122,10 +125,11 @@ export async function createRefund(input: RefundInputForm): Promise<{ ok: boolea
 
   let providerRefundId: string | null = null;
   try {
-    const res = await getPaymentProvider().refund({
+    const res = await gateway.refund({
       providerPaymentId: payment.provider_payment_id,
       amountMinor: input.amountMinor,
       idempotencyKey,
+      reason: input.reason,
     });
     providerRefundId = res.providerRefundId;
     await db.from("refunds").update({ provider_refund_id: res.providerRefundId, status: res.status }).eq("id", refundRow!.id);

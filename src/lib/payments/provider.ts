@@ -28,6 +28,8 @@ export interface RefundInput {
   providerPaymentId: string;
   amountMinor: number;
   idempotencyKey: string;
+  /** Shown to the gateway where supported (PayHere "description"). */
+  reason?: string;
 }
 
 export interface RefundResult {

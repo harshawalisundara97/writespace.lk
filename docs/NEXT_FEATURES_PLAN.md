@@ -18,7 +18,7 @@
 | ID | Feature | Why | Depends | Size | Status |
 |---|---|---|---|---|---|
 | TASK-ADMIN-008b | **Finish smoke test**: permission refusal returns `{ ok:false }` + toast (not error page); UI-test product edit, staff invite/role, reports as admin + staff | Closes 008 | — | S | ☑ |
-| TASK-NEXT-001 | **PayHere live gateway** (implement `payhere.ts` behind `PaymentProvider`: checkout redirect, MD5 signature, notify webhook, refunds via admin) — split 001a redirect ☑ · 001b notify ☐ · 001c refunds ☐ · 001d sandbox E2E ☐ | Local cards/eZ Cash; Stripe LKR support is an open question (PROGRESS.md) | 008b | L | ◐ |
+| TASK-NEXT-001 | **PayHere live gateway** (implement `payhere.ts` behind `PaymentProvider`: checkout redirect, MD5 signature, notify webhook, refunds via admin) — split 001a redirect ☑ · 001b notify ☑ · 001c refunds ☑ · 001d sandbox E2E ☐ | Local cards/eZ Cash; Stripe LKR support is an open question (PROGRESS.md) | 008b | L | ◐ |
 | TASK-NEXT-002 | **Cash on Delivery** (admin toggle + COD fee + max order value; order "awaiting payment" until delivered) | Most common payment for SL e-commerce | 001 | M | ◐ |
 | TASK-NEXT-003 | **Guest order tracking** (`/track` — order no. + email/phone, status timeline, courier tracking link added by admin) | Cuts "where is my order" contact | — | S | ◐ |
 | TASK-NEXT-004 | **School book-list → cart** — split 004a matcher ☑ · 004b review page ☑ · 004c admin saved lists ☐ · 004d school/grade picker ☐ (parent pastes a school list; fuzzy-match to products via `searchProducts`; review & add all; admin saves lists per school/grade) | Core seasonal (Jan) demand; builds on bundles | — | L | ◐ |

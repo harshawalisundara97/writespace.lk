@@ -12,4 +12,13 @@ export function getPaymentProvider(): PaymentProvider {
   }
 }
 
+/** The provider a stored payment was taken with (payments.provider); null if unknown. */
+export function paymentProviderByName(name: string | null | undefined): PaymentProvider | null {
+  switch ((name ?? "").toLowerCase()) {
+    case "payhere": return payhereProvider;
+    case "stripe": return stripeProvider;
+    default: return null;
+  }
+}
+
 export * from "./provider";

@@ -1,36 +1,39 @@
 # WriteSpace.lk — Working Rules (read first)
 
-Primary context: **this file + [PROGRESS.md](PROGRESS.md)** (current status). Use
-[docs/PROJECT_MAP.md](docs/PROJECT_MAP.md) only when repo structure is needed.
-Design/rationale: [ARCHITECTURE.md](ARCHITECTURE.md). Setup: [README.md](README.md).
+Sri Lankan stationery e-commerce: storefront + admin dashboard.
+Stack: Next.js 16 (App Router, TS strict) · Supabase (Postgres/Auth/Storage/RLS) · Stripe/PayHere
+behind `PaymentProvider` · Resend · Tailwind v4 · Zod · Vitest + Playwright.
 
-## Task & conversation management (mandatory)
+## Read order
+1. This file + [PROGRESS.md](PROGRESS.md) — always.
+2. [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN.md) — the active plan; read the row for your task ID.
+3. [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md) — only when you need to find where things live.
+4. [ARCHITECTURE.md](ARCHITECTURE.md) — design/data model rationale; [README.md](README.md) — setup/env.
+Older plans (customer, admin) are complete; open only for history of a specific task.
 
-1. **One task per conversation.** Handle one development task at a time; don't continue with
-   unrelated work after it's done. Avoid unnecessary exploration, repeated explanation, duplicate analysis.
-2. **At task completion:** (1) verify the implementation; (2) run relevant targeted tests;
-   (3) update `PROGRESS.md` only when meaningful progress was made; (4) summarize modified files
-   + test results; (5) state clearly whether the task is complete; (6) give a short handoff
-   summary if further work is pending.
-3. **Conversation handoff** — after completing a task, tell the user:
-   "Task completed. You can start a new conversation within this same project for your next task.
-   Use the project documentation and relevant files to continue."
-   Do not automatically start another task.
-4. **Context efficiency.** CLAUDE.md is the primary instruction source; PROGRESS.md for status;
-   PROJECT_MAP.md only when necessary. Don't repeatedly scan the repo or re-read unchanged files
-   without reason; avoid unnecessary agents/tool calls; keep responses and terminal output concise;
-   don't repeat what the docs already say.
-5. **Preserve existing work.** Never discard uncommitted changes; don't modify unrelated files;
-   don't commit/push/switch branches without approval; preserve existing architecture and decisions.
-6. **New conversation behaviour.** Don't assume prior chat history. Use the project docs, identify
-   the requested task, inspect only the relevant implementation files, and don't reconstruct the
-   whole project context unnecessarily.
+## Workflow
+One task per conversation; follow the global rules and `~/Harsha/Project initial docs/templates/NEW_TASK_WORKFLOW.md`.
+In short: check `git status` first, touch only the task's files, run targeted checks, update
+PROGRESS.md, summarise, name the next task, stop. If the kit isn't available, these lines are the rule.
 
-These rules apply to every task in this project. Minimize token use while keeping quality,
-correctness, and reliability.
+## Commands
+`npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` (Vitest; `npx vitest run tests/unit/<file>`)
+· `npm run build` · `npm run e2e` · `npm run db:push` / `db:seed` (Supabase).
 
 ## Fixed project conventions
 - Money = integer minor units (LKR cents); format only at display (`src/lib/pricing/money.ts`).
 - Demo mode: `hasSupabase()` serves fixtures from `src/lib/demo/data.ts` when env is absent.
 - Keep DB schema in step across `supabase/migrations/*`, `seed.sql`, and `setup.sql`.
-- Admin defense-in-depth: middleware gate + `requirePerm` + Postgres RLS.
+- Admin defense-in-depth: middleware gate + `requirePerm` + Postgres RLS; audit every admin write.
+
+## Git & deploy
+No commit, push, merge, branch switch or deploy without approval. Never discard uncommitted changes.
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
