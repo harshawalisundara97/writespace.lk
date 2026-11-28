@@ -107,7 +107,10 @@ enabled = true
 # in emails.
 site_url = "http://127.0.0.1:3000"
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+# /auth/callback (CUST-05 Google sign-in, PKCE) carries ?next=, so allow the paths by glob.
+# Production (Supabase dashboard > Auth > URL configuration): https://writespace.lk/** and
+# https://www.writespace.lk/**.
+additional_redirect_urls = ["https://127.0.0.1:3000", "http://127.0.0.1:3000/**", "http://localhost:3000/**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # If disabled, the refresh token will never expire.
@@ -251,6 +254,19 @@ redirect_uri = ""
 url = ""
 # If enabled, the nonce check will be skipped. Required for local sign in with Google auth.
 skip_nonce_check = false
+
+# CUST-05 Google sign-in. Owner creates a Google Cloud OAuth client (Web application) whose
+# authorized redirect URI is <supabase-url>/auth/v1/callback (local: http://127.0.0.1:54321/auth/v1/callback),
+# puts the ID/secret in the env, sets enabled = true, restarts Supabase, and sets
+# NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=1 for the app.
+[auth.external.google]
+enabled = false
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+redirect_uri = ""
+url = ""
+# Required for local sign in with Google auth.
+skip_nonce_check = true
 
 # Use Firebase Auth as a third-party provider alongside Supabase Auth.
 [auth.third_party.firebase]

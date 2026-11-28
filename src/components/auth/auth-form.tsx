@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { signIn, signUp } from "@/lib/auth/actions";
+import { GoogleButton, googleAuthEnabled } from "@/components/auth/google-button";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -34,6 +35,23 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       </p>
       {params.get("registered") && mode === "login" && (
         <p className="mt-4 rounded-xl bg-mint/15 px-4 py-3 text-sm text-mint">Account created — please sign in.</p>
+      )}
+      {params.get("verified") && mode === "login" && (
+        <p className="mt-4 rounded-xl bg-mint/15 px-4 py-3 text-sm text-mint">Email verified — sign in to see your orders.</p>
+      )}
+      {params.get("error") === "oauth" && (
+        <p role="alert" className="mt-4 rounded-xl bg-accent/10 px-4 py-3 text-sm text-accent">Google sign-in didn&apos;t finish. Please try again or use your email.</p>
+      )}
+      {params.get("error") === "blocked" && (
+        <p role="alert" className="mt-4 rounded-xl bg-accent/10 px-4 py-3 text-sm text-accent">This account has been blocked. Please contact us if you think this is a mistake.</p>
+      )}
+      {googleAuthEnabled() && (
+        <>
+          <GoogleButton next={params.get("next") ?? undefined} className="mt-6" label={mode === "login" ? "Continue with Google" : "Sign up with Google"} />
+          <div className="mt-6 flex items-center gap-3 text-xs text-ink-soft" aria-hidden="true">
+            <span className="h-px flex-1 bg-line" />or with email<span className="h-px flex-1 bg-line" />
+          </div>
+        </>
       )}
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         {mode === "register" && (

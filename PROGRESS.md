@@ -2,7 +2,7 @@
 
 > Current state only, not a diary. Per-task detail: the plan docs below + Git.
 > Pre-2026-11-19 detailed log: [docs/archive/PROGRESS_2026-11-17.md](docs/archive/PROGRESS_2026-11-17.md) (read only if needed).
-> **Last updated:** 2026-11-23 · **Branch:** `main` · **Last commit:** see `git log`
+> **Last updated:** 2026-11-28 · **Branch:** `main` · **Last commit:** see `git log`
 
 ## Status
 Storefront + admin dashboard are feature-complete and committed. Without Supabase env vars
@@ -11,7 +11,13 @@ against a **local Supabase** (config added in `c41f981`). Production Supabase, S
 and Resend keys: **not set / unknown**. `vercel.json` exists; production deploy status: **unknown — confirm**.
 
 ## Current task
-- None in progress. Uncommitted: `public/images/` (untracked).
+- AUD-04 (cart cleared after order + checkout insert errors) verified on local Supabase 2026-11-28 — committed 2026-11-28.
+- AUD-03 (review re-moderation + verified flag + author name) verified on local Supabase 2026-11-28 — committed 2026-11-28.
+- AUD-02 (customer row guard + enforce blocking) verified on local Supabase 2026-11-28 — committed 2026-11-28.
+- AUD-01 (stock RPC grants + staff self-promotion) verified on local Supabase 2026-11-28 — committed 2026-11-28.
+  Audit: [docs/AUDIT_2026-11-27.md](docs/AUDIT_2026-11-27.md), fixes: [docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md).
+- CUST-07 verified on local Supabase 2026-11-27 — committed 2026-11-28.
+- All work committed and pushed to `main` 2026-11-28; Vercel deploys from `main` (live site runs in demo mode — no Supabase env set).
 
 ## Completed (latest)
 | Area | Tasks | Commit |
@@ -22,16 +28,31 @@ and Resend keys: **not set / unknown**. `vercel.json` exists; production deploy 
 | Homepage ad section + demo images | — | `b757d3c` |
 | PayHere notify webhook | NEXT-001b | 2026-11-23 (with 001c) |
 | PayHere admin refunds (Merchant API; refund via the payment's own provider) | NEXT-001c | 2026-11-23 |
+| Search quality: synonyms (incl. si/ta), typo tolerance, zero-result log + `/admin/search` | CUST-01 | 2026-11-28 |
+| Recently viewed strip (localStorage; PDP, home, cart drawer; max 12) | CUST-02 | 2026-11-28 |
+| Frequently bought together (co-purchase RPC ≥ 3 orders, cached 1 h; PDP block + "add all"; related fallback) | CUST-03 | 2026-11-28 |
+| Guest → account: "save your details" on confirmation page; guest orders attach on verified email (trigger) and on sign-in | CUST-04 | 2026-11-28 |
+| Google sign-in (gated by `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED`): `/auth/callback`, buttons on login/register/checkout; guest cart carried over on any sign-in (Google consent hop untested until the OAuth client exists) | CUST-05 | 2026-11-28 |
+| Admin saved school book lists: `/admin/book-lists`, per school + grade + year, paste → matcher, unmatched lines kept as text, draft/publish, copy to next year (migration `0028`) | NEXT-004c | 2026-11-28 |
+| `/book-list` school/grade picker: published lists only (no staff notes), saved product + variant preselected, unmatched lines get matcher alternatives; paste flow unchanged, picker hidden when no lists | NEXT-004d | 2026-11-28 |
+| Review photos (≤ 3, private bucket, signed URLs, moderated with the review) + helpful votes (one per customer, sort by helpful) (migration `0029`) | CUST-07 | 2026-11-28 |
+| Stock RPCs (`reserve/release/commit_stock`, `restock`, `sweep_expired_reservations`) service-role only; `admin_users` writes admin-role only (migration `0030`) | AUD-01 | 2026-11-28 |
+| Customer row guard (`is_blocked`/`email`/`id`/`created_at` pinned on self-update; migration `0031`) + blocked customers refused at sign-in, checkout, reviews, votes, quotes | AUD-02 | 2026-11-28 |
+| Reviews: customer edit re-moderates; `verified` only from a paid order with the product; `author_name` stored ("First L."); authors read own reviews; customer inserts can't self-approve (migration `0032`) | AUD-03 | 2026-11-28 |
+| Cart cleared of purchased lines after COD placement / payment (`orders.cart_id`, migration `0033`); `order_items`/`payments` insert errors release + cancel | AUD-04 | 2026-11-28 |
+| Notification preferences: `/account/profile` toggles + `/unsubscribe` edit the same flags; back-in-stock honours opt-out; WhatsApp stored only (migration `0027`) | CUST-08 | 2026-11-28 |
 
 Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN.md),
 [docs/ADMIN_DASHBOARD_IMPLEMENTATION_PLAN.md](docs/ADMIN_DASHBOARD_IMPLEMENTATION_PLAN.md),
 [docs/CUSTOMER_ECOMMERCE_IMPLEMENTATION_PLAN.md](docs/CUSTOMER_ECOMMERCE_IMPLEMENTATION_PLAN.md).
 
 ## Pending
+- Audit fixes AUD-05…AUD-14 ([docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md)). AUD-13 waits on the owner.
 - TASK-NEXT-001d PayHere sandbox E2E incl. a refund (needs merchant + Business App creds).
-- TASK-NEXT-004c admin saved book lists · 004d school/grade picker.
 - TASK-NEXT-010d native-speaker review of si/ta strings (human task).
-- Launch setup: production Supabase (run migrations `0001`–`0023` or `supabase/setup.sql`), `RESEND_API_KEY` + `ORDER_EMAIL_FROM`, payment keys, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`/`UNSUBSCRIBE_SECRET`, persistent deploy.
+- CUST-05: owner creates the Google OAuth client (steps in the plan's CUST-05 notes), then one real Google sign-in.
+- CUST-06, 09 (see customer enhancements plan; both wait on owner decisions); CUST-01 synonym wording needs owner/native review.
+- Launch setup: production Supabase (run migrations `0001`–`0033` or `supabase/setup.sql`; keep Auth "Confirm email" ON — CUST-04 relies on it), `RESEND_API_KEY` + `ORDER_EMAIL_FROM`, payment keys, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`/`UNSUBSCRIBE_SECRET`, persistent deploy.
 
 ## Decisions
 - Money = integer minor units (LKR cents); format only at display.
@@ -41,8 +62,14 @@ Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN
 - Schema kept in step across `supabase/migrations/*`, `seed.sql`, `setup.sql`.
 - 2026-11-16: COD LKR 150 fee, max LKR 25,000, admin-picked districts; courier tracking manual links; book list paste-only.
 - 2026-11-17: loyalty 1 pt/LKR 100, 1 pt = LKR 1, max 50%, 12-month expiry; si/ta drafted by Claude, native review before launch.
+- 2026-11-25: "Frequently bought together" needs ≥ 3 distinct paid/delivered orders per pair; out-of-stock items hidden.
+- 2026-11-25: Google sign-in ships hidden until the OAuth client exists (`NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=1`); redirect URLs local + `writespace.lk` + `www.writespace.lk` (`/**`). No schema change. Signed-out cart is adopted on sign-in (larger quantity wins).
+- 2026-11-26: Marketing email is opt-in (default off); cart reminders and back-in-stock default on; order emails always sent. Any future marketing sender must filter `marketing_email_opt_in`.
+- 2026-11-27: Review photos ≤ 3 (JPEG/PNG/WebP, ≤ 5 MB), moderated with the review; private bucket + signed URLs; browser uploads via signed upload URLs.
+- 2026-11-25: Guest orders attach only to a verified email (DB trigger on `auth.users`), same email case-insensitive; first saved address seeded from the latest guest delivery order.
 
 ## Known issues / limitations
+- Audit 2026-11-27 findings (SEC/BUG/IMP IDs) live in [docs/AUDIT_2026-11-27.md](docs/AUDIT_2026-11-27.md); items below are the older list.
 - Demo mode: admin writes no-op / show a toast by design.
 - Cart and checkout need Supabase; not browser-checkable in demo mode.
 - `/track` has no rate limiting.
@@ -50,13 +77,65 @@ Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN
 - Back-in-stock: restocks from cancelled/refunded orders don't notify.
 - Invoice (B2B) orders: refunds are manual bank refunds.
 - si/ta: UI strings only (product content English); system fonts.
+- Guest → account: no loyalty points for orders attached after the fact; local Supabase has email confirmations off, so the "check your inbox" path is unit/SQL-tested only.
+- Google sign-in: production must allow `https://writespace.lk/**` and `https://www.writespace.lk/**` as redirect URLs, or Supabase falls back to the Site URL.
+- Blocking is checked per action; an already signed-in blocked customer keeps browsing until their next guarded action. Guest quotes/checkout stay open to anyone (by design).
+- Reviews: `verified` and `author_name` are fixed at insert (a later purchase or name change doesn't update them; reviews written before `0032` were backfilled). Photo uploads abandoned before finalising stay in the bucket until the review is deleted.
+- Abandoned-cart reminder email links to `/cart`, which 404s (cart is a drawer).
 - PayHere chargebacks (-3) are only audit-logged; order status unchanged.
 - PayHere refund API has no idempotency key; a retried admin refund could double-refund at PayHere (pending `refunds` row is the only guard). Live mode needs the server IP whitelisted by PayHere support.
 - Open: Stripe LKR support / day-1 gateway (ARCHITECTURE.md §12).
 
 ## Last verification
-2026-11-23 — TASK-NEXT-001c: `vitest` 274/274 (incl. PayHere token/refund client with mocked fetch, provider routing in `createRefund`), typecheck, `next build` pass; eslint: 0 errors in changed files (12 pre-existing errors in unrelated pages/components).
-Not verified: against the real PayHere sandbox Merchant API (needs Business App creds → 001d).
+2026-11-28 — AUD-04 on local Supabase (`0033` applied): browser (:3003) as `aud01cust` — COD pickup order → cart empty
+(DB + drawer); paid path via signed PayHere notify to the local webhook (fake local merchant creds) → order `paid`, cart
+empty; abandoned-cart cron skips the emptied cart. typecheck, vitest 371/371 (7 new in `checkout-cart-clear.test.ts`),
+build OK, eslint 0 errors on changed files. Not tested: real gateway checkout; Stripe webhook (shares `markPaid`).
+
+2026-11-28 — AUD-03 on local Supabase (`0032` applied): SQL as customer JWT (rolled back) — editing an approved review's
+body/rating un-approves it; `verified`/`author_name`/`is_approved` spoofs ignored on insert and update; staff/service edits
+keep approval. Browser (dev :3002, signed out) `rainbow-gel-pens-12`: "AUD01 C." + Verified buyer badge (delivered order),
+"Reviewer A." no badge; no console errors. typecheck, vitest 364/364, build OK, eslint clean on `reviews/queries.ts`.
+Not browser-tested: a customer editing via the UI (no edit UI exists).
+
+2026-11-28 — AUD-02 on local Supabase (`0031` applied): SQL as customer JWT can't change `is_blocked`/`email`/`created_at`
+(name/phone still save); service role can. Browser (dev :3002) as `aud01cust` blocked mid-session: review + checkout refused
+with the block message, re-sign-in refused; unblocked: profile + notification prefs save. typecheck, vitest 364/364,
+build OK, eslint clean on changed files. Vote/quote/Google-callback paths not browser-tested (same helper).
+
+2026-11-28 — AUD-01 on local Supabase (`0030` applied): anon/customer → `permission denied` on the five stock RPCs (SQL +
+HTTP 42501); staff with `staff:write` can't change its own role; COD checkout in the browser OK; online attempt reserved +
+released (no Stripe key); quote conversion / restock / sweep RPC sequences OK as `service_role`. typecheck, vitest
+364/364, build OK (SQL-only change, no eslint target). Test customer `aud01cust@writespace.test` (creds in `.env.test.local`).
+
+2026-11-27 — Audit: typecheck OK, vitest 364/364, eslint 12 errors / 6 warnings (pre-existing, BUG-15). SQL checks on
+local Supabase in rolled-back transactions reproduced SEC-01 (anon `restock`), SEC-02, SEC-03, SEC-04.
+
+2026-11-27 — CUST-07 on local Supabase (`0028` + `0029` applied; the local DB had restarted from an older backup without
+`0028`): vitest 364/364 (9 in `review-media.test.ts`), typecheck, build, eslint clean on changed files. SQL RLS/trigger
+checks and browser flow (upload 2 photos + 1 fake, approve, vote/unvote, delete with Storage cleanup, audit rows), demo
+mode and 375 px — details in the plan's CUST-07 notes. Local test logins `rev07a`/`rev07b`/`rev07staff@writespace.test`
+(products:write) were created; credentials in `.env.test.local`.
+
+2026-11-27 — NEXT-004d on local Supabase (dev :3000): picker lists only the published school (draft "Test Vidyalaya" hidden);
+grade option reads "Grade 3 · 2027 (4 items)"; Show this list → 3 matched, 1 not found, LKR 8,320.00; Add all to cart →
+cart has A5 Dotted Notebook (A5 / Teal) ×4, Jumbo Crayons (24) ×1, Rainbow Gel Pens ×2, subtotal LKR 8,320.00 — matches the
+seed rows. No console errors.
+
+2026-11-27 — NEXT-004d: vitest 355/355 (17 in `saved-book-lists.test.ts`), typecheck, build OK; eslint clean on changed files
+(12 pre-existing errors elsewhere). Browser (demo mode, :3001): no-lists state unchanged; picker loads the seed list (3 matched, "Geometry box" not found,
+saved option preselected, LKR 8,320.00); Add all shows the demo-mode cart notice by design; 375 px: no horizontal scroll.
+Not checked: real add-to-cart and the `items(count)` embed against local Supabase.
+
+2026-11-27 — NEXT-004c on local Supabase (`0028` applied + seed list): vitest 347/347, typecheck, eslint, build.
+Browser as `staffprod` (products:write): paste → match (2 of 3 matched, unmatched kept as text), save, copy to 2028,
+duplicate school/grade/year refused with message, publish toggle, delete (items cascade); each write has its audit row.
+SQL: anon/customer see published lists only, anon insert blocked by RLS. Phone width: no horizontal scroll.
+Local DB had lost the `@writespace.test` staff logins; `staffprod` recreated from `.env.test.local`. Test list
+"Test Vidyalaya, Kandy" (2027 draft) remains in the local DB only. `.claude/launch.json` gained a port-3002 entry
+(port 3000 was used by another project).
 
 ## Next recommended task
-TASK-NEXT-001d — PayHere sandbox E2E (checkout → notify → admin refund); needs merchant ID/secret and a Business App ID/secret with the domain whitelisted.
+AUD-04 — clear cart after order + checkout insert errors (no dependencies) — see
+[docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md). Owner-blocked items unchanged: CUST-06, CUST-09, TASK-NEXT-001d,
+CUST-05 OAuth client. Uncommitted CUST-01–05, 07, 08, NEXT-004c/d, AUD-01, AUD-02 and AUD-03 work still awaits commit approval.

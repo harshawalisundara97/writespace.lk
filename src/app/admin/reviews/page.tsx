@@ -10,7 +10,7 @@ export default async function AdminReviewsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Reviews"
-        description="Approve, hide, or remove customer product reviews. New reviews stay hidden until approved."
+        description="Approve, hide, or remove customer product reviews. New reviews and their photos stay hidden until approved."
       />
       <ReviewsModeration reviews={reviews} />
     </div>

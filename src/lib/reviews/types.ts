@@ -6,6 +6,18 @@ export interface ReviewView {
   author: string;
   created_at: string;
   verified: boolean;
+  helpful: number;                 // helpful votes
+  photos: { url: string }[];       // signed URLs (approved reviews only), max 3
+  votedByMe?: boolean;             // viewer already marked it helpful
+  mine?: boolean;                  // viewer wrote it (can't vote on it)
+}
+
+export type ReviewSort = "helpful" | "recent";
+
+/** Most helpful first (ties: newest), or newest first. Returns a new array. */
+export function sortReviews(items: ReviewView[], sort: ReviewSort): ReviewView[] {
+  const byDate = (a: ReviewView, b: ReviewView) => b.created_at.localeCompare(a.created_at);
+  return [...items].sort(sort === "helpful" ? (a, b) => (b.helpful - a.helpful) || byDate(a, b) : byDate);
 }
 
 export interface ReviewSummary {

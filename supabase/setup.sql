@@ -465,7 +465,8 @@ create policy admin_insert_refunds on refunds for insert with check (has_perm('r
 
 -- admin_users: only admins manage
 create policy admin_read_admins on admin_users for select using (is_admin());
-create policy admin_manage_admins on admin_users for all using (has_perm('staff:write')) with check (has_perm('staff:write'));
+-- Admin role only (AUD-01): staff:write holders must go through the server action (checkStaffChange).
+create policy admin_manage_admins on admin_users for all using (is_admin_role()) with check (is_admin_role());
 
 -- audit log: admins read; inserts via server (service role)
 create policy admin_read_audit on audit_logs for select using (is_admin_role());
@@ -578,6 +579,18 @@ begin
   return cnt;
 end;
 $$ language plpgsql security definer set search_path = public;
+
+-- Stock RPCs: server (service role) only (AUD-01).
+revoke all on function reserve_stock(jsonb, int)    from public, anon, authenticated;
+revoke all on function release_stock(jsonb)         from public, anon, authenticated;
+revoke all on function commit_stock(jsonb)          from public, anon, authenticated;
+revoke all on function restock(jsonb, uuid)         from public, anon, authenticated;
+revoke all on function sweep_expired_reservations() from public, anon, authenticated;
+grant execute on function reserve_stock(jsonb, int)    to service_role;
+grant execute on function release_stock(jsonb)         to service_role;
+grant execute on function commit_stock(jsonb)          to service_role;
+grant execute on function restock(jsonb, uuid)         to service_role;
+grant execute on function sweep_expired_reservations() to service_role;
 
 -- Human-friendly order number: WS-YYYYMMDD-XXXX
 create or replace function next_order_number()
@@ -1071,6 +1084,493 @@ alter table orders add constraint orders_payment_method_check check (payment_met
 alter table orders add column if not exists quote_id uuid references quotes(id) on delete set null;
 alter table orders add column if not exists po_number text check (po_number is null or char_length(po_number) <= 60);
 create unique index if not exists uq_orders_quote on orders(quote_id) where quote_id is not null;
+
+-- ========== 0024_search ==========
+-- Typo-tolerant product search (pg_trgm word similarity), admin-editable synonyms
+-- (incl. Singlish / Sinhala / Tamil words → English catalogue terms), and a log of
+-- searches that found nothing so staff can add synonyms or products.
+
+create extension if not exists "pg_trgm";
+
+-- ---------- synonyms ----------
+create table if not exists search_synonyms (
+  id uuid primary key default gen_random_uuid(),
+  term text not null unique check (char_length(term) between 1 and 60 and term = lower(btrim(term))),
+  alternatives text[] not null check (cardinality(alternatives) between 1 and 10),
+  created_at timestamptz not null default now()
+);
+alter table search_synonyms enable row level security;
+drop policy if exists search_synonyms_read on search_synonyms;
+create policy search_synonyms_read on search_synonyms for select using (true);
+drop policy if exists search_synonyms_admin on search_synonyms;
+create policy search_synonyms_admin on search_synonyms for all
+  using (has_perm('products:write')) with check (has_perm('products:write'));
+
+-- Starter list (drafted; owner to review the si/ta wording).
+insert into search_synonyms (term, alternatives) values
+  ('exercise book', array['notebook']),
+  ('cr book', array['notebook']),
+  ('copy book', array['notebook']),
+  ('copy', array['notebook']),
+  ('rubber', array['eraser']),
+  ('biro', array['ballpoint pen', 'pen']),
+  ('ball pen', array['ballpoint pen', 'pen']),
+  ('colour pencils', array['coloured pencils', 'colour pencil']),
+  ('color', array['colour']),
+  ('gum', array['glue']),
+  ('tippex', array['correction pen', 'correction tape']),
+  ('file', array['folder']),
+  ('sharpner', array['sharpener']),
+  ('paint', array['watercolour', 'paint set']),
+  ('අභ්‍යාස පොත', array['notebook']),
+  ('පොත', array['notebook']),
+  ('පෑන', array['pen']),
+  ('පැන්සල', array['pencil']),
+  ('මකනය', array['eraser']),
+  ('පාට පැන්සල්', array['coloured pencils']),
+  ('நோட்டுப் புத்தகம்', array['notebook']),
+  ('பேனா', array['pen']),
+  ('பென்சில்', array['pencil']),
+  ('அழிப்பான்', array['eraser']),
+  ('கிரேயான்', array['crayons'])
+on conflict (term) do nothing;
+
+-- ---------- zero-result log ----------
+create table if not exists search_misses (
+  term text primary key check (char_length(term) between 2 and 80),
+  count int not null default 1,
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now()
+);
+create index if not exists idx_search_misses_count on search_misses(count desc, last_seen desc);
+alter table search_misses enable row level security;
+drop policy if exists search_misses_admin on search_misses;
+create policy search_misses_admin on search_misses for all
+  using (has_perm('products:write')) with check (has_perm('products:write'));
+
+-- Anyone may record a miss; capped so the table can't be flooded with junk terms.
+create or replace function log_search_miss(t text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  norm text := lower(btrim(regexp_replace(coalesce(t, ''), '\s+', ' ', 'g')));
+begin
+  if char_length(norm) < 2 or char_length(norm) > 80 then return; end if;
+  if not exists (select 1 from search_misses where term = norm)
+     and (select count(*) from search_misses) >= 5000 then return; end if;
+  insert into search_misses (term) values (norm)
+  on conflict (term) do update set count = search_misses.count + 1, last_seen = now();
+end;
+$$;
+revoke all on function log_search_miss(text) from public;
+grant execute on function log_search_miss(text) to anon, authenticated, service_role;
+
+-- ---------- typo-tolerant fallback ----------
+-- Substring match or trigram word similarity ≥ 0.45 on name/brand, best first.
+create or replace function search_products_fuzzy(q text, lim int default 10)
+returns setof products language sql stable as $$
+  select p.* from products p
+  where p.status = 'published'
+    and char_length(btrim(q)) >= 2
+    and (
+      strpos(lower(p.name), lower(btrim(q))) > 0
+      or word_similarity(lower(btrim(q)), lower(p.name)) >= 0.45
+      or word_similarity(lower(btrim(q)), lower(coalesce(p.brand, ''))) >= 0.45
+    )
+  order by greatest(
+      word_similarity(lower(btrim(q)), lower(p.name)),
+      word_similarity(lower(btrim(q)), lower(coalesce(p.brand, '')))
+    ) desc, p.name
+  limit least(greatest(coalesce(lim, 10), 1), 200);
+$$;
+grant execute on function search_products_fuzzy(text, int) to anon, authenticated, service_role;
+
+-- ========== 0025_frequently_bought ==========
+-- Frequently bought together — CUST-03
+-- Co-purchase counts: for a product, the other published products that appear in the same
+-- paid/fulfilled/shipped/delivered orders, counted once per order. Pairs below `min_count`
+-- (owner decision 2026-11-25: 3) are dropped. Aggregate only — no order or customer data
+-- leaves the function, so it is safe to expose to anon (order_items itself stays RLS-locked).
+
+create index if not exists idx_order_items_variant on order_items(variant_id);
+
+create or replace function frequently_bought_together(pid uuid, min_count int default 3, lim int default 4)
+returns table (product_id uuid, together_count int)
+language sql stable security definer set search_path = public as $$
+  with paid_orders as (
+    select distinct oi.order_id
+    from order_items oi
+    join product_variants v on v.id = oi.variant_id
+    join orders o on o.id = oi.order_id
+    where v.product_id = pid
+      and o.status in ('paid', 'fulfilled', 'shipped', 'delivered')
+  )
+  select v.product_id, count(distinct oi.order_id)::int as together_count
+  from paid_orders po
+  join order_items oi on oi.order_id = po.order_id
+  join product_variants v on v.id = oi.variant_id
+  join products p on p.id = v.product_id and p.status = 'published'
+  where v.product_id <> pid
+  group by v.product_id
+  having count(distinct oi.order_id) >= greatest(coalesce(min_count, 3), 1)
+  order by together_count desc, v.product_id
+  limit least(greatest(coalesce(lim, 4), 1), 20);
+$$;
+revoke all on function frequently_bought_together(uuid, int, int) from public;
+grant execute on function frequently_bought_together(uuid, int, int) to anon, authenticated, service_role;
+
+-- ========== 0026_guest_orders ==========
+-- Guest -> account — CUST-04
+-- Guest orders (customer_id null) are attached to an account only once that account's email
+-- is VERIFIED (auth.users.email_confirmed_at set), and only orders placed with that same
+-- email (case-insensitive). Runs server-side via a trigger on auth.users, so it works whether
+-- the user signs up from the confirmation page or /register, and whether or not the redirect
+-- after the verification link is handled. `claim_guest_orders()` lets a signed-in, verified
+-- customer pick up guest orders placed later while signed out (called after sign-in).
+-- Production MUST keep "Confirm email" on: with confirmations off, Supabase marks every
+-- sign-up as verified, so whoever registers an address would receive its guest orders.
+
+create index if not exists idx_orders_guest_email on orders (lower(email)) where customer_id is null;
+
+-- Attach a verified user's guest orders; also seed a default saved address from the most
+-- recent attached delivery order when the customer has none. Returns the number attached.
+create or replace function attach_guest_orders(uid uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  u record;
+  n int;
+  addr jsonb;
+begin
+  select id, email, email_confirmed_at, raw_user_meta_data into u from auth.users where id = uid;
+  if u.id is null or u.email is null or u.email_confirmed_at is null then return 0; end if;
+
+  -- The customers mirror normally exists (handle_new_user); make sure before the FK update.
+  insert into customers (id, email, full_name)
+  values (u.id, u.email, u.raw_user_meta_data->>'full_name')
+  on conflict (id) do nothing;
+
+  update orders set customer_id = u.id
+  where customer_id is null and lower(email) = lower(u.email);
+  get diagnostics n = row_count;
+
+  if n > 0 and not exists (select 1 from addresses where customer_id = u.id) then
+    select o.shipping_address into addr
+    from orders o
+    where o.customer_id = u.id and o.delivery_method <> 'pickup'
+      and coalesce(o.shipping_address->>'line1', '') <> ''
+      and coalesce(o.shipping_address->>'city', '') <> ''
+      and coalesce(o.shipping_address->>'phone', '') <> ''
+      and coalesce(o.shipping_address->>'full_name', '') <> ''
+    order by o.created_at desc
+    limit 1;
+    if addr is not null then
+      insert into addresses (customer_id, label, full_name, phone, line1, line2, city, postal_code, country, is_default)
+      values (u.id, 'Home', addr->>'full_name', addr->>'phone', addr->>'line1', nullif(addr->>'line2', ''),
+              addr->>'city', nullif(addr->>'postal_code', ''), coalesce(nullif(addr->>'country', ''), 'LK'), true);
+    end if;
+    update customers set phone = coalesce(phone, nullif(addr->>'phone', '')) where id = u.id and addr is not null;
+  end if;
+  return n;
+end;
+$$;
+revoke all on function attach_guest_orders(uuid) from public, anon, authenticated;
+
+-- Signed-in caller claims their own guest orders (no-op unless their email is verified).
+create or replace function claim_guest_orders() returns int
+language sql security definer set search_path = public as $$
+  select case when auth.uid() is null then 0 else attach_guest_orders(auth.uid()) end;
+$$;
+revoke all on function claim_guest_orders() from public, anon;
+grant execute on function claim_guest_orders() to authenticated;
+
+-- Fires when an account becomes verified: on insert when confirmations are off (already
+-- confirmed), or when the verification link sets email_confirmed_at. Named so it sorts after
+-- on_auth_user_created (same-event triggers fire alphabetically), though the function also
+-- ensures the customers row itself.
+create or replace function handle_user_verified() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.email_confirmed_at is not null
+     and (tg_op = 'INSERT' or old.email_confirmed_at is null or old.email is distinct from new.email) then
+    perform attach_guest_orders(new.id);
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists on_auth_user_verified on auth.users;
+create trigger on_auth_user_verified
+  after insert or update of email_confirmed_at, email on auth.users
+  for each row execute function handle_user_verified();
+
+-- ========== 0027_notification_prefs ==========
+-- Notification preferences — CUST-08
+-- Toggles on /account/profile and the tokenised /unsubscribe page (same flags).
+-- Rules: src/lib/account/notification-prefs.ts. Cart reminders keep using
+-- cart_reminders_opt_out (0017). Marketing is opt-in (consent); no marketing
+-- sender exists yet — any future one must filter marketing_email_opt_in = true.
+-- WhatsApp is stored only: order updates are always emailed, WhatsApp sending is out of scope.
+alter table customers add column if not exists marketing_email_opt_in boolean not null default false;
+alter table customers add column if not exists back_in_stock_opt_out boolean not null default false;
+alter table customers add column if not exists order_updates_channel text not null default 'email';
+alter table customers drop constraint if exists customers_order_updates_channel_check;
+alter table customers add constraint customers_order_updates_channel_check
+  check (order_updates_channel in ('email', 'whatsapp'));
+
+-- ========== 0028_school_book_lists ==========
+-- Saved school book lists — TASK-NEXT-004c
+-- Staff save a school's stationery list per school + grade + academic year: each line keeps
+-- the school's own wording (label) and, when matched, the product/variant to sell for it.
+-- Unmatched lines stay label-only so parents still see them. Published lists are public
+-- (the school/grade picker, 004d, reads them); drafts are admin-only.
+
+create table if not exists school_book_lists (
+  id uuid primary key default gen_random_uuid(),
+  school text not null check (char_length(btrim(school)) between 2 and 120),
+  grade text not null check (char_length(btrim(grade)) between 1 and 40),
+  academic_year int not null check (academic_year between 2020 and 2100),
+  notes text check (notes is null or char_length(notes) <= 1000),
+  status product_status not null default 'draft',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists uq_school_book_lists_key
+  on school_book_lists (lower(btrim(school)), lower(btrim(grade)), academic_year);
+create index if not exists idx_school_book_lists_status on school_book_lists(status);
+drop trigger if exists t_school_book_lists_updated on school_book_lists;
+create trigger t_school_book_lists_updated before update on school_book_lists
+  for each row execute function set_updated_at();
+
+create table if not exists school_book_list_items (
+  id uuid primary key default gen_random_uuid(),
+  list_id uuid not null references school_book_lists(id) on delete cascade,
+  label text not null check (char_length(btrim(label)) between 1 and 200),
+  product_id uuid references products(id) on delete set null,          -- null = not matched
+  variant_id uuid references product_variants(id) on delete set null,  -- null = product's first variant
+  quantity int not null default 1 check (quantity between 1 and 99),
+  position int not null default 0
+);
+create index if not exists idx_school_book_list_items_list on school_book_list_items(list_id, position);
+
+alter table school_book_lists      enable row level security;
+alter table school_book_list_items enable row level security;
+
+drop policy if exists pub_read_school_book_lists on school_book_lists;
+create policy pub_read_school_book_lists on school_book_lists for select
+  using (status = 'published' or is_admin());
+drop policy if exists pub_read_school_book_list_items on school_book_list_items;
+create policy pub_read_school_book_list_items on school_book_list_items for select
+  using (exists (select 1 from school_book_lists l where l.id = list_id and (l.status = 'published' or is_admin())));
+
+drop policy if exists admin_write_school_book_lists on school_book_lists;
+create policy admin_write_school_book_lists on school_book_lists for all
+  using (has_perm('products:write')) with check (has_perm('products:write'));
+drop policy if exists admin_write_school_book_list_items on school_book_list_items;
+create policy admin_write_school_book_list_items on school_book_list_items for all
+  using (has_perm('products:write')) with check (has_perm('products:write'));
+
+-- ========== 0029_review_media_votes ==========
+-- Review photos + helpful votes — CUST-07
+-- Decided 2026-11-27: up to 3 photos per review (JPEG/PNG/WebP, 5 MB each), moderated together
+-- with the review (no separate approval). Photos live in the PRIVATE `review-media` bucket and are
+-- only served as short-lived signed URLs for approved reviews (or to the author / staff), so a
+-- pending or hidden review's photos are never public. Uploads go straight to Storage through
+-- signed upload URLs issued by the server after it has created the review; the server then
+-- verifies each object (magic bytes, size) before recording it in `review_media`.
+-- Helpful votes: one per customer per review; not on your own review; approved reviews only.
+
+alter table reviews add column if not exists helpful_count int not null default 0 check (helpful_count >= 0);
+create index if not exists idx_reviews_product_helpful on reviews(product_id, helpful_count desc, created_at desc);
+
+create table if not exists review_media (
+  id uuid primary key default gen_random_uuid(),
+  review_id uuid not null references reviews(id) on delete cascade,
+  path text not null unique check (char_length(path) between 3 and 300),
+  content_type text not null check (content_type in ('image/jpeg', 'image/png', 'image/webp')),
+  size_bytes int not null check (size_bytes between 1 and 5242880),
+  position smallint not null check (position between 0 and 2),   -- 0..2 + unique = max 3 per review
+  created_at timestamptz not null default now(),
+  unique (review_id, position)
+);
+
+create table if not exists review_votes (
+  review_id uuid not null references reviews(id) on delete cascade,
+  customer_id uuid not null references customers(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (review_id, customer_id)
+);
+create index if not exists idx_review_votes_customer on review_votes(customer_id);
+
+alter table review_media enable row level security;
+alter table review_votes enable row level security;
+
+-- Media rows follow their review's visibility. Writes: server (service role) or staff only.
+drop policy if exists read_review_media on review_media;
+create policy read_review_media on review_media for select using (
+  exists (select 1 from reviews r where r.id = review_id
+          and (r.is_approved or r.customer_id = auth.uid() or is_admin()))
+);
+drop policy if exists admin_write_review_media on review_media;
+create policy admin_write_review_media on review_media for all
+  using (has_perm('products:write')) with check (has_perm('products:write'));
+
+-- Votes: a customer sees, adds and removes only their own; only on approved reviews by others.
+drop policy if exists vote_read_own on review_votes;
+create policy vote_read_own on review_votes for select using (customer_id = auth.uid() or is_admin());
+drop policy if exists vote_insert_own on review_votes;
+create policy vote_insert_own on review_votes for insert with check (
+  customer_id = auth.uid()
+  and exists (select 1 from reviews r where r.id = review_id and r.is_approved and r.customer_id <> auth.uid())
+);
+drop policy if exists vote_delete_own on review_votes;
+create policy vote_delete_own on review_votes for delete using (customer_id = auth.uid());
+
+-- Keep reviews.helpful_count in step with review_votes.
+create or replace function review_votes_count() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    update reviews set helpful_count = helpful_count + 1 where id = new.review_id;
+  elsif tg_op = 'DELETE' then
+    update reviews set helpful_count = greatest(helpful_count - 1, 0) where id = old.review_id;
+  end if;
+  return null;
+end $$;
+drop trigger if exists t_review_votes_count on review_votes;
+create trigger t_review_votes_count after insert or delete on review_votes
+  for each row execute function review_votes_count();
+
+-- `rev_update_own` lets a customer update their own review row; stop that from self-approving
+-- (which would publish unmoderated photos) or editing the vote count. Nested updates from the
+-- vote trigger (pg_trigger_depth() > 1) and the service role (no auth.uid()) pass through.
+create or replace function reviews_guard_customer_update() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if pg_trigger_depth() = 1 and auth.uid() is not null and not is_admin() then
+    new.is_approved   := old.is_approved;
+    new.helpful_count := old.helpful_count;
+    new.product_id    := old.product_id;
+    new.customer_id   := old.customer_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_reviews_guard_customer_update on reviews;
+create trigger t_reviews_guard_customer_update before update on reviews
+  for each row execute function reviews_guard_customer_update();
+
+-- Private bucket; limits enforced by Storage too. No storage.objects policies: only the
+-- service role (server) reads/writes, and signed URLs grant time-limited access.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('review-media', 'review-media', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+  set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+-- AUD-02 (audit SEC-03). `cust_self_update` lets a customer update any column of their own
+-- customers row, so they could clear `is_blocked` or rewrite `email` (used for staff invites,
+-- reminders, alerts). Pin those columns for customer-JWT updates. The service role (no
+-- auth.uid()), staff/admins (is_admin()) and nested trigger updates (pg_trigger_depth() > 1,
+-- e.g. the guest-order claim on auth.users) pass through, like reviews_guard_customer_update.
+create or replace function customers_guard_self_update() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if pg_trigger_depth() = 1 and auth.uid() is not null and not is_admin() then
+    new.id         := old.id;
+    new.email      := old.email;
+    new.is_blocked := old.is_blocked;
+    new.created_at := old.created_at;
+  end if;
+  return new;
+end $$;
+drop trigger if exists t_customers_guard_self_update on customers;
+create trigger t_customers_guard_self_update before update on customers
+  for each row execute function customers_guard_self_update();
+
+
+-- AUD-03 (audit SEC-04, BUG-12, IMP-06). Reviews:
+-- 1. A customer edit of rating/title/body on their own review sends it back to moderation
+--    (before: an approved review could be rewritten and stay published).
+-- 2. `verified` is computed server-side on insert: true only when the author has a paid,
+--    fulfilled, shipped or delivered order containing the product (same statuses as 0025).
+-- 3. `author_name` is stored on insert ("Nimali Perera" → "Nimali P."), because `customers`
+--    RLS hides other customers' names from the storefront.
+-- Both new columns are pinned on customer updates. Service role / staff pass through.
+-- 4. Authors can read their own reviews (needed so an edit can un-approve; see below).
+-- 5. A customer insert can't self-approve (found while testing AUD-03).
+
+alter table reviews add column if not exists verified boolean not null default false;
+alter table reviews add column if not exists author_name text;
+
+-- Public display form of a customer's name: first name + last initial; null when unknown.
+create or replace function review_display_name(full_name text) returns text
+language sql immutable set search_path = public as $$
+  select case
+    when p is null or p[1] is null then null
+    when array_length(p, 1) = 1 then p[1]
+    else p[1] || ' ' || upper(left(p[array_length(p, 1)], 1)) || '.'
+  end
+  from (select regexp_split_to_array(nullif(btrim(full_name), ''), '\s+') as p) s
+$$;
+
+-- Whether a customer bought a product (any variant) in an order that was paid.
+create or replace function review_is_verified_purchase(p_customer uuid, p_product uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1
+    from orders o
+    join order_items oi on oi.order_id = o.id
+    join product_variants v on v.id = oi.variant_id
+    where o.customer_id = p_customer
+      and v.product_id = p_product
+      and o.status in ('paid', 'fulfilled', 'shipped', 'delivered')
+  )
+$$;
+revoke all on function review_is_verified_purchase(uuid, uuid) from public, anon, authenticated;
+
+-- Insert: the client can't choose these values. A customer-JWT insert also always starts
+-- unmoderated with no votes (rev_insert_own only checks customer_id, so `is_approved = true`
+-- used to self-publish through the REST API).
+create or replace function reviews_set_server_fields() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not is_admin() then
+    new.is_approved   := false;
+    new.helpful_count := 0;
+  end if;
+  new.verified    := review_is_verified_purchase(new.customer_id, new.product_id);
+  new.author_name := (select review_display_name(c.full_name) from customers c where c.id = new.customer_id);
+  return new;
+end $$;
+drop trigger if exists t_reviews_set_server_fields on reviews;
+create trigger t_reviews_set_server_fields before insert on reviews
+  for each row execute function reviews_set_server_fields();
+
+-- Update guard (0029) + re-moderation on content edits + pin the new server fields.
+create or replace function reviews_guard_customer_update() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if pg_trigger_depth() = 1 and auth.uid() is not null and not is_admin() then
+    new.is_approved   := old.is_approved;
+    new.helpful_count := old.helpful_count;
+    new.product_id    := old.product_id;
+    new.customer_id   := old.customer_id;
+    new.verified      := old.verified;
+    new.author_name   := old.author_name;
+    if new.rating is distinct from old.rating
+       or new.title is distinct from old.title
+       or new.body  is distinct from old.body then
+      new.is_approved := false;
+    end if;
+  end if;
+  return new;
+end $$;
+
+-- Authors can read their own reviews (pending ones too). Without this, an edit that un-approves
+-- a review fails RLS (the new row must stay visible to the updater) instead of re-moderating.
+drop policy if exists rev_read_own on reviews;
+create policy rev_read_own on reviews for select using (customer_id = auth.uid());
+
+-- Backfill existing reviews.
+update reviews r set
+  verified    = review_is_verified_purchase(r.customer_id, r.product_id),
+  author_name = coalesce(r.author_name, (select review_display_name(c.full_name) from customers c where c.id = r.customer_id));
 
 -- AUD-04 (audit BUG-01). Link an order to the cart it was placed from, so the purchased
 -- lines can be removed from that cart when the order is placed (COD) or paid (webhook,

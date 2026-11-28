@@ -11,7 +11,7 @@ export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 }
 
-export interface BackInStockEmail { productName: string; variantName: string | null; url: string }
+export interface BackInStockEmail { productName: string; variantName: string | null; url: string; unsubscribeUrl?: string | null }
 
 export function renderBackInStock(d: BackInStockEmail): { subject: string; html: string } {
   const name = d.variantName ? `${d.productName} (${d.variantName})` : d.productName;
@@ -21,7 +21,7 @@ export function renderBackInStock(d: BackInStockEmail): { subject: string; html:
       <p style="margin:0 0 16px"><strong>${esc(name)}</strong> is back in stock at WriteSpace.lk.</p>
       <p style="margin:0 0 20px;color:#6b6b6b">Stock is limited, so grab it before it goes again.</p>
       <p style="margin:0"><a href="${esc(d.url)}" style="${BTN}">Shop now</a></p>
-      <p style="margin:20px 0 0;color:#8a8a8a;font-size:12px">You asked us to tell you when this item was available. This is a one-time email.</p>`),
+      <p style="margin:20px 0 0;color:#8a8a8a;font-size:12px">You asked us to tell you when this item was available. This is a one-time email.${d.unsubscribeUrl ? ` <a href="${esc(d.unsubscribeUrl)}" style="color:#8a8a8a">Email preferences</a>.` : ""}</p>`),
   };
 }
 
@@ -46,7 +46,7 @@ export function renderCartReminder(d: CartReminderEmail): { subject: string; htm
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0;font-size:14px">${rows}</table>
       ${more > 0 ? `<p style="margin:0 0 12px;color:#6b6b6b;font-size:13px">+ ${more} more item${more === 1 ? "" : "s"}</p>` : ""}
       <p style="margin:16px 0 0"><a href="${esc(d.cartUrl)}" style="${BTN}">Back to my cart</a></p>
-      <p style="margin:20px 0 0;color:#8a8a8a;font-size:12px">Prices and stock are confirmed at checkout. <a href="${esc(d.unsubscribeUrl)}" style="color:#8a8a8a">Stop cart reminders</a>.</p>`),
+      <p style="margin:20px 0 0;color:#8a8a8a;font-size:12px">Prices and stock are confirmed at checkout. <a href="${esc(d.unsubscribeUrl)}" style="color:#8a8a8a">Stop cart reminders or change email preferences</a>.</p>`),
   };
 }
 

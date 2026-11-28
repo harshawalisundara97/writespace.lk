@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Category, ProductWithVariants } from "@/lib/types";
 import { hasSupabase } from "@/lib/env";
 import { demoProducts, demoCategories } from "@/lib/demo/data";
+import { signReviewPhotos } from "@/lib/reviews/queries";
 
 const SELECT =
   "id,category_id,name,slug,description,brand,age_group,status,images,seo_title,seo_description,specs,price_tiers,created_at," +
@@ -74,6 +75,8 @@ export type AdminReview = {
   author: string;
   created_at: string;
   is_approved: boolean;
+  helpful: number;
+  photos: { url: string }[];   // signed URLs (private bucket)
 };
 
 export async function getAdminReviews(): Promise<AdminReview[]> {
@@ -94,6 +97,8 @@ export async function getAdminReviews(): Promise<AdminReview[]> {
           created_at: r.created_at,
           // Demo: treat unverified demo reviews as "pending" so moderation is viewable.
           is_approved: r.verified,
+          helpful: r.helpful,
+          photos: r.photos,
         });
       }
     }
@@ -102,17 +107,20 @@ export async function getAdminReviews(): Promise<AdminReview[]> {
   const db = createAdminClient();
   const { data } = await db
     .from("reviews")
-    .select("id,product_id,rating,title,body,is_approved,created_at,product:products(name,slug),customer:customers(full_name)")
+    .select("id,product_id,rating,title,body,is_approved,created_at,helpful_count,product:products(name,slug),customer:customers!reviews_customer_id_fkey(full_name),media:review_media(path,position)")
     .order("is_approved", { ascending: true })
     .order("created_at", { ascending: false })
     .limit(300);
   type Row = {
     id: string; product_id: string; rating: number; title: string | null; body: string | null;
-    is_approved: boolean; created_at: string;
+    is_approved: boolean; created_at: string; helpful_count: number;
     product: { name: string | null; slug: string | null } | null;
     customer: { full_name: string | null } | null;
+    media: { path: string; position: number }[] | null;
   };
-  return ((data ?? []) as unknown as Row[]).map((r) => ({
+  const rows = (data ?? []) as unknown as Row[];
+  const signed = await signReviewPhotos(rows.flatMap((r) => (r.media ?? []).map((m) => m.path)));
+  return rows.map((r) => ({
     id: r.id,
     product_id: r.product_id,
     product_name: r.product?.name ?? "Unknown product",
@@ -123,5 +131,8 @@ export async function getAdminReviews(): Promise<AdminReview[]> {
     author: r.customer?.full_name ?? "Customer",
     created_at: r.created_at,
     is_approved: r.is_approved,
+    helpful: r.helpful_count ?? 0,
+    photos: [...(r.media ?? [])].sort((a, b) => a.position - b.position)
+      .map((m) => signed.get(m.path)).filter((u): u is string => Boolean(u)).map((url) => ({ url })),
   }));
 }

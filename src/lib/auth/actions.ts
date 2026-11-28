@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { adoptGuestCart } from "@/lib/cart/adopt";
+import { BLOCKED_MESSAGE, isCustomerBlocked } from "@/lib/auth/blocked";
 
 export interface AuthResult { ok: boolean; error?: string }
 
@@ -9,8 +11,21 @@ export async function signIn(formData: FormData): Promise<AuthResult> {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { ok: false, error: error.message };
+  // AUD-02: a blocked customer gets no session.
+  if (signedIn.user && await isCustomerBlocked(signedIn.user.id)) {
+    await supabase.auth.signOut();
+    return { ok: false, error: BLOCKED_MESSAGE };
+  }
+  // CUST-04: pick up guest orders placed with this (verified) email while signed out.
+  // Best effort — a failure must not block sign-in.
+  await supabase.rpc("claim_guest_orders").then(
+    ({ error: claimErr }) => { if (claimErr) console.error("[auth] claim_guest_orders failed", claimErr.message); },
+    () => {},
+  );
+  // CUST-05: keep the signed-out cart (sign-in from checkout). Best effort.
+  if (signedIn.user) await adoptGuestCart(signedIn.user.id).catch((e) => console.error("[auth] adoptGuestCart failed", e));
   return { ok: true };
 }
 

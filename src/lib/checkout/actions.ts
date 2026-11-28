@@ -2,6 +2,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { BLOCKED_MESSAGE, isCustomerBlocked } from "@/lib/auth/blocked";
 import { getCartId, getCartLines, getPromoCode } from "@/lib/cart/actions";
 import { clearPurchasedCartItems } from "@/lib/cart/clear";
 import { getActivePromotions, getStoreSettings } from "@/lib/catalog/queries";
@@ -43,6 +44,7 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   const userId = auth.user?.id ?? null;
+  if (userId && await isCustomerBlocked(userId)) return { ok: false, error: BLOCKED_MESSAGE };
 
   // Recompute everything server-side — never trust client prices.
   const [lines, code, promotions, settings, cartId] = await Promise.all([

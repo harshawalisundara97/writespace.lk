@@ -25,6 +25,10 @@ export async function requestStockAlert(raw: unknown): Promise<{ ok: boolean; er
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
+  if (auth.user) {
+    const { data: me } = await db.from("customers").select("back_in_stock_opt_out").eq("id", auth.user.id).maybeSingle();
+    if (me?.back_in_stock_opt_out) return { ok: false, error: "You've turned off back-in-stock emails. Turn them on in Profile & settings to get this alert." };
+  }
   const { data: row, error } = await db.from("stock_alerts")
     .insert({ variant_id, email, customer_id: auth.user?.id ?? null }).select("id").single();
   // Already waiting on this item — treat as success, don't reveal anything else.

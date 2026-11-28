@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CheckoutClient } from "@/components/checkout/checkout-client";
 import { getCartSummary } from "@/lib/cart/summary";
 import { Button } from "@/components/ui/button";
+import { GoogleButton } from "@/components/auth/google-button";
+import { isGoogleAuthEnabled } from "@/lib/auth/oauth";
 import { getMyAddresses } from "@/lib/account/addresses";
 import { getCurrentUser } from "@/lib/auth/user";
 import { getStoreSettings } from "@/lib/catalog/queries";
@@ -34,6 +36,15 @@ export default async function CheckoutPage() {
   return (
     <div className="ws-container py-10">
       <h1 className="mb-8 font-display text-3xl font-semibold">Checkout</h1>
+      {!user && isGoogleAuthEnabled(process.env) && (
+        <div className="mb-8 flex flex-col gap-3 rounded-2xl border border-line bg-paper-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-ink-soft">
+            Check out faster and track this order — or{" "}
+            <Link href="/login?next=/checkout" className="text-accent hover:underline">sign in with email</Link>.
+          </p>
+          <GoogleButton next="/checkout" className="sm:w-64 sm:shrink-0" />
+        </div>
+      )}
       <CheckoutClient
         lines={summary.lines}
         totals={summary.totals}

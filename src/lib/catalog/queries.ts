@@ -14,6 +14,8 @@ import {
   demoSettings, demoCollectionProducts,
 } from "@/lib/demo/data";
 import { SPEC_FIELDS, specFilterLabel, type SpecKey, type ProductSpecs } from "@/lib/catalog/specs";
+import { expandQuery, rankProducts, toWebsearch } from "@/lib/search/expand";
+import { getSearchSynonyms, logSearchMiss } from "@/lib/search/queries";
 
 const PRODUCT_SELECT =
   "id,category_id,name,slug,description,brand,age_group,status,images,seo_title,seo_description,specs,price_tiers,created_at," +
@@ -182,7 +184,7 @@ export async function getProducts(filters: CatalogFilters): Promise<{ products: 
     if (filters.category) { const cat = demoCategories.find((c) => c.slug === filters.category); list = list.filter((p) => p.category_id === cat?.id); }
     if (filters.ageGroup) list = list.filter((p) => p.age_group === filters.ageGroup || p.age_group === "all");
     if (filters.brands?.length) list = list.filter((p) => !!p.brand && filters.brands!.includes(p.brand));
-    if (filters.q?.trim()) { const t = filters.q.trim().toLowerCase(); list = list.filter((p) => p.name.toLowerCase().includes(t)); }
+    if (filters.q?.trim()) list = rankProducts(list, expandQuery(filters.q, await getSearchSynonyms()), list.length);
     if (filters.colours?.length) list = list.filter((p) => p.product_variants.some((v) => { const c = variantColorName(v.name, v.options); return c && filters.colours!.includes(c); }));
     if (filters.specs) list = list.filter((p) => matchSpecs(p.specs, filters.specs));
     list = list.filter((p) => {
@@ -200,6 +202,17 @@ export async function getProducts(filters: CatalogFilters): Promise<{ products: 
   const page = filters.page ?? 1;
   const pageSize = filters.pageSize ?? 12;
 
+  // Free-text search: resolve matching ids (synonyms + typo tolerance) first, then
+  // filter in JS and paginate in relevance order (at most SEARCH_CAP matches).
+  let rankedIds: string[] | null = null;
+  if (filters.q?.trim()) {
+    rankedIds = (await searchProducts(filters.q, SEARCH_CAP)).map((p) => p.id);
+    if (!rankedIds.length) {
+      if (page === 1) await logSearchMiss(filters.q);
+      return { products: [], total: 0 };
+    }
+  }
+
   let q = supabase.from("products").select(PRODUCT_SELECT, { count: "exact" }).eq("status", "published");
 
   if (filters.category) {
@@ -208,7 +221,7 @@ export async function getProducts(filters: CatalogFilters): Promise<{ products: 
   }
   if (filters.ageGroup) q = q.in("age_group", [filters.ageGroup, "all"]);
   if (filters.brands?.length) q = q.in("brand", filters.brands);
-  if (filters.q?.trim()) q = q.ilike("name", `%${filters.q.trim()}%`);
+  if (rankedIds) q = q.in("id", rankedIds);
 
   switch (filters.sort) {
     case "name": q = q.order("name"); break;
@@ -218,7 +231,7 @@ export async function getProducts(filters: CatalogFilters): Promise<{ products: 
     default: q = q.order("created_at", { ascending: false });
   }
 
-  q = q.range((page - 1) * pageSize, page * pageSize - 1);
+  if (!rankedIds) q = q.range((page - 1) * pageSize, page * pageSize - 1);
   const { data, count } = await q;
   let products = (data ?? []) as unknown as ProductWithVariants[];
 
@@ -246,8 +259,12 @@ export async function getProducts(filters: CatalogFilters): Promise<{ products: 
       const pb = Math.min(...b.product_variants.map((v) => v.price_minor));
       return filters.sort === "price_asc" ? pa - pb : pb - pa;
     });
+  } else if (rankedIds && filters.sort !== "name") {
+    const rank = new Map(rankedIds.map((id, i) => [id, i]));
+    products.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
   }
 
+  if (rankedIds) return { products: products.slice((page - 1) * pageSize, page * pageSize), total: products.length };
   return { products, total: count ?? products.length };
 }
 
@@ -258,31 +275,37 @@ export async function getBrands(): Promise<string[]> {
   return Array.from(new Set((data ?? []).map((r: { brand: string | null }) => r.brand).filter(Boolean) as string[])).sort();
 }
 
+const SEARCH_CAP = 200;
+const SEARCH_COLS = "id,category_id,name,slug,description,brand,age_group,status,images,seo_title,seo_description,specs,price_tiers,created_at";
+
+/**
+ * Product search (CUST-01): the term plus synonym variants go to full-text search
+ * (variants OR-ed), topped up with trigram typo-tolerant matches per variant.
+ * Best matches first.
+ */
 export async function searchProducts(term: string, limit = 10): Promise<Product[]> {
-  if (!hasSupabase()) {
-    const t = term.trim().toLowerCase();
-    if (!t) return [];
-    return demoProducts.filter((p) => p.name.toLowerCase().includes(t) || (p.brand ?? "").toLowerCase().includes(t)).slice(0, limit) as unknown as Product[];
-  }
+  const variants = expandQuery(term, await getSearchSynonyms());
+  if (!variants.length) return [];
+  if (!hasSupabase()) return rankProducts(demoProducts, variants, limit) as unknown as Product[];
   const supabase = await createClient();
-  const cleaned = term.trim();
-  if (!cleaned) return [];
-  // websearch_to_tsquery handles multi-word + partial gracefully; trigram backs typos via ilike fallback.
   const { data } = await supabase
     .from("products")
-    .select("id,category_id,name,slug,description,brand,age_group,status,images,seo_title,seo_description,specs,price_tiers,created_at")
+    .select(SEARCH_COLS)
     .eq("status", "published")
-    .textSearch("search_vector", cleaned, { type: "websearch", config: "simple" })
+    .textSearch("search_vector", toWebsearch(variants), { type: "websearch", config: "simple" })
     .limit(limit);
-  if (data && data.length) return data as Product[];
-  // typo-tolerant fallback
-  const { data: fuzzy } = await supabase
-    .from("products")
-    .select("id,category_id,name,slug,description,brand,age_group,status,images,seo_title,seo_description,specs,price_tiers,created_at")
-    .eq("status", "published")
-    .ilike("name", `%${cleaned}%`)
-    .limit(limit);
-  return (fuzzy ?? []) as Product[];
+  // Full-text hits first (exact-name matches lead), then typo-tolerant / partial-word
+  // matches (pg_trgm), which also catch plurals the 'simple' config doesn't stem.
+  const rows = (data ?? []) as Product[];
+  const ranked = rankProducts(rows, variants, limit);
+  const out: Product[] = ranked.concat(rows.filter((p) => !ranked.includes(p)));
+  const seen = new Set(out.map((p) => p.id));
+  for (const v of variants) {
+    if (out.length >= limit) break;
+    const { data: fuzzy } = await supabase.rpc("search_products_fuzzy", { q: v, lim: limit }).select(SEARCH_COLS);
+    for (const p of (fuzzy ?? []) as Product[]) if (!seen.has(p.id)) { seen.add(p.id); out.push(p); }
+  }
+  return out.slice(0, limit);
 }
 
 export interface SpecFacet {

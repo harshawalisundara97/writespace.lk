@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ShoppingCart, Package, Boxes, FolderTree, Tag, Images, Star, Users, RotateCcw, ScrollText, Settings, Shield, BarChart3, FileText, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, ShoppingCart, Package, Boxes, FolderTree, Tag, Images, Star, Users, RotateCcw, ScrollText, Settings, Shield, BarChart3, FileText, Search, ClipboardList, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AppRole } from "@/lib/types";
 import type { Permission } from "@/lib/auth/permissions";
@@ -17,7 +17,9 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/admin/refunds", label: "Refunds", icon: RotateCcw, perm: "refunds:create" },
   { href: "/admin/products", label: "Products", icon: Package, perm: "products:write" },
   { href: "/admin/bundles", label: "Bundles", icon: Boxes, perm: "products:write" },
+  { href: "/admin/book-lists", label: "Book lists", icon: ClipboardList, perm: "products:write" },
   { href: "/admin/reviews", label: "Reviews", icon: Star, perm: "products:write" },
+  { href: "/admin/search", label: "Search", icon: Search, perm: "products:write" },
   { href: "/admin/inventory", label: "Inventory", icon: Boxes, perm: "inventory:write" },
   { href: "/admin/categories", label: "Categories", icon: FolderTree, perm: "products:write" },
   { href: "/admin/promotions", label: "Promotions", icon: Tag, perm: "promotions:write" },

@@ -10,6 +10,7 @@ import { updateCartItem, removeCartItem, setPromoCode } from "@/lib/cart/actions
 import { formatMoney } from "@/lib/pricing/money";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/components/i18n/i18n-provider";
+import { RecentlyViewedStrip } from "@/components/store/recently-viewed";
 
 export function CartDrawer() {
   const cart = useCart();
@@ -139,6 +140,8 @@ export function CartDrawer() {
                   </div>
                 </div>
               )}
+
+              <RecentlyViewedStrip compact onNavigate={cart.close} className="mt-6" />
             </div>
 
             {lines.length > 0 && totals && (

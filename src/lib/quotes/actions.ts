@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabase } from "@/lib/env";
+import { BLOCKED_MESSAGE, isCustomerBlocked } from "@/lib/auth/blocked";
 import { getCartLines } from "@/lib/cart/actions";
 import { getStoreSettings } from "@/lib/catalog/queries";
 import { quoteRequestSchema, quoteAcceptSchema } from "@/lib/validation/quote";
@@ -34,6 +35,7 @@ export async function requestQuote(raw: unknown): Promise<QuoteRequestResult> {
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
+  if (auth.user && await isCustomerBlocked(auth.user.id)) return { ok: false, error: BLOCKED_MESSAGE };
   const db = createAdminClient();
   const { data: quote, error } = await db.from("quotes").insert({
     quote_number: number, customer_id: auth.user?.id ?? null, status: "requested",

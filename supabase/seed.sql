@@ -130,6 +130,18 @@ insert into bundle_items (bundle_id, product_id, variant_id, quantity, position)
   ('55555555-0000-0000-0000-000000000003','33333333-0000-0000-0000-000000000001','44444444-0000-0000-0000-000000000001',1,2)
 on conflict do nothing;
 
+-- ---------- saved school book lists (TASK-NEXT-004c) ----------
+insert into school_book_lists (id, school, grade, academic_year, notes, status) values
+  ('66666666-0000-0000-0000-000000000001','Sample Primary School, Colombo','Grade 3',2027,'Sample list for local testing.','published')
+on conflict do nothing;
+
+insert into school_book_list_items (id, list_id, label, product_id, variant_id, quantity, position) values
+  ('66666666-0000-0000-0000-000000000101','66666666-0000-0000-0000-000000000001','CR exercise books','33333333-0000-0000-0000-000000000003','44444444-0000-0000-0000-000000000013',4,0),
+  ('66666666-0000-0000-0000-000000000102','66666666-0000-0000-0000-000000000001','Crayons 24 colours','33333333-0000-0000-0000-000000000005','44444444-0000-0000-0000-000000000005',1,1),
+  ('66666666-0000-0000-0000-000000000103','66666666-0000-0000-0000-000000000001','Gel pens','33333333-0000-0000-0000-000000000001','44444444-0000-0000-0000-000000000001',2,2),
+  ('66666666-0000-0000-0000-000000000104','66666666-0000-0000-0000-000000000001','Geometry box',null,null,1,3)
+on conflict do nothing;
+
 -- ---------- promotions ----------
 insert into promotions (name, type, value, code, min_subtotal_minor, stackable, priority, is_active, starts_at, ends_at) values
   ('Welcome 10%','percentage',10,'WELCOME10',0,false,10,true,now(),now()+interval '90 days'),
@@ -146,3 +158,61 @@ insert into banners (title, image_url, link_url, placement, position, is_active,
   ('Build your own bundle & save',null,'/bundles','home_ad',2,true,now(),now()+interval '365 days'),
   ('New arrivals every week',null,'/products?sort=newest','home_ad',3,true,now(),now()+interval '365 days')
 on conflict do nothing;
+
+-- ---------- sample past orders (CUST-03 frequently bought together) ----------
+-- Local/dev only (not in setup.sql, so production revenue isn't polluted). Pairs reaching the
+-- 3-order threshold: gel pens + crayons (4), notebook + gel pens (3), fountain pen + organizer
+-- + notebook (3 each). Watercolour + crayons (2) stays below it; cancelled orders don't count.
+do $$
+declare
+  baskets jsonb := '[
+    {"n":4,"status":"delivered","v":["01","05"]},
+    {"n":3,"status":"paid","v":["13","01"]},
+    {"n":3,"status":"delivered","v":["02","06","13"]},
+    {"n":2,"status":"delivered","v":["04","05"]},
+    {"n":3,"status":"cancelled","v":["04","01"]}
+  ]';
+  b jsonb; i int; k int := 0; oid uuid; vcode text; vid uuid;
+begin
+  for b in select * from jsonb_array_elements(baskets) loop
+    for i in 1..(b->>'n')::int loop
+      k := k + 1;
+      insert into orders (order_number, email, status, placed_at, created_at)
+      values ('WS-SEED-FBT-' || lpad(k::text, 2, '0'), 'seed-fbt@example.com', (b->>'status')::order_status,
+              now() - make_interval(days => k), now() - make_interval(days => k))
+      on conflict (order_number) do nothing
+      returning id into oid;
+      continue when oid is null;
+      for vcode in select jsonb_array_elements_text(b->'v') loop
+        vid := ('44444444-0000-0000-0000-0000000000' || vcode)::uuid;
+        insert into order_items (order_id, variant_id, product_name, sku, unit_price_minor, quantity, line_total_minor)
+        select oid, v.id, p.name, v.sku, v.price_minor, 1, v.price_minor
+        from product_variants v join products p on p.id = v.product_id where v.id = vid;
+      end loop;
+      update orders o set subtotal_minor = t.s, total_minor = t.s
+      from (select sum(line_total_minor)::int s from order_items where order_id = oid) t where o.id = oid;
+    end loop;
+  end loop;
+end $$;
+
+-- ---------- sample guest order (CUST-04 guest -> account) ----------
+-- Local/dev only. A guest (customer_id null) delivered order for guest-claim@example.com:
+-- registering + verifying that email attaches it (0026 on_auth_user_verified) and saves the
+-- shipping address as the default address. One line item, so CUST-03 pair counts are unchanged.
+do $$
+declare oid uuid;
+begin
+  insert into orders (order_number, email, status, placed_at, created_at, delivery_method, shipping_address)
+  values ('WS-SEED-GUEST-01', 'guest-claim@example.com', 'delivered', now() - interval '3 days', now() - interval '3 days',
+          'standard', '{"full_name":"Nimali Perera","email":"guest-claim@example.com","phone":"0771234567","line1":"12 Lake Road","line2":"","city":"Kandy","postal_code":"20000","country":"LK","notes":""}')
+  on conflict (order_number) do nothing
+  returning id into oid;
+  if oid is not null then
+    insert into order_items (order_id, variant_id, product_name, sku, unit_price_minor, quantity, line_total_minor)
+    select oid, v.id, p.name, v.sku, v.price_minor, 1, v.price_minor
+    from product_variants v join products p on p.id = v.product_id
+    where v.id = '44444444-0000-0000-0000-000000000001'::uuid;
+    update orders o set subtotal_minor = t.s, total_minor = t.s
+    from (select coalesce(sum(line_total_minor), 0)::int s from order_items where order_id = oid) t where o.id = oid;
+  end if;
+end $$;

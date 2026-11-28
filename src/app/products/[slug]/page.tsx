@@ -8,6 +8,11 @@ import { ProductGrid } from "@/components/store/product-grid";
 import { SectionHeader } from "@/components/store/section-header";
 import { StarRating } from "@/components/store/star-rating";
 import { ReviewsSection } from "@/components/store/reviews-section";
+import { RecentlyViewedStrip, TrackRecentlyViewed } from "@/components/store/recently-viewed";
+import { FrequentlyBoughtTogether, type FbtItem } from "@/components/store/frequently-bought";
+import { getFrequentlyBoughtTogether } from "@/lib/catalog/frequently-bought-queries";
+import { defaultVariant } from "@/lib/catalog/frequently-bought";
+import type { ProductWithVariants } from "@/lib/types";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog/queries";
 import { getProductReviews } from "@/lib/reviews/queries";
 import { summarize } from "@/lib/reviews/types";
@@ -27,15 +32,30 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
+/** Block entry for a product's default in-stock variant; null when sold out. */
+function toFbtItem(p: ProductWithVariants): FbtItem | null {
+  const v = defaultVariant(p);
+  if (!v) return null;
+  return {
+    productId: p.id, slug: p.slug, name: p.name,
+    variantId: v.id, variantName: (p.product_variants?.length ?? 0) > 1 ? v.name : null,
+    price_minor: v.price_minor, currency: v.currency, imageUrl: p.images?.[0]?.url ?? null,
+  };
+}
+
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const [related, reviews] = await Promise.all([
-    getRelatedProducts(product.category_id, product.id, 4),
+  const [relatedAll, reviews, fbt] = await Promise.all([
+    getRelatedProducts(product.category_id, product.id, 8),
     getProductReviews(product.id),
+    getFrequentlyBoughtTogether(product),
   ]);
+  const fbtCurrent = toFbtItem(product);
+  const fbtIds = new Set(fbt.products.map((p) => p.id));
+  const related = relatedAll.filter((p) => !fbtIds.has(p.id)).slice(0, 4);
   const summary = summarize(reviews);
   const variants = product.product_variants ?? [];
   const price = Math.min(...variants.map((v) => v.price_minor));
@@ -58,6 +78,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   return (
     <div className="ws-container py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <TrackRecentlyViewed item={{
+        productId: product.id, slug: product.slug, name: product.name, brand: product.brand ?? null,
+        price_minor: price, compare_at_minor: variants[0]?.compare_at_minor ?? null, currency,
+        imageUrl: product.images?.[0]?.url ?? null,
+      }} />
       <nav className="mb-6 text-sm text-ink-soft">
         <Link href="/products" className="hover:text-accent">Products</Link> / <span className="text-ink">{product.name}</span>
       </nav>
@@ -91,6 +116,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </div>
       </div>
 
+      {fbtCurrent && fbt.products.length > 0 && (
+        <FrequentlyBoughtTogether
+          className="mt-16"
+          source={fbt.source}
+          current={fbtCurrent}
+          companions={fbt.products.flatMap((p) => toFbtItem(p) ?? [])}
+        />
+      )}
+
       <div id="reviews" className="scroll-mt-24">
         <ReviewsSection productId={product.id} slug={slug} reviews={reviews} />
       </div>
@@ -101,6 +135,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <ProductGrid products={related} />
         </section>
       )}
+
+      <RecentlyViewedStrip excludeId={product.id} className="mt-20" />
     </div>
   );
 }

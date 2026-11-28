@@ -21,7 +21,7 @@
 | TASK-NEXT-001 | **PayHere live gateway** (implement `payhere.ts` behind `PaymentProvider`: checkout redirect, MD5 signature, notify webhook, refunds via admin) — split 001a redirect ☑ · 001b notify ☑ · 001c refunds ☑ · 001d sandbox E2E ☐ | Local cards/eZ Cash; Stripe LKR support is an open question (PROGRESS.md) | 008b | L | ◐ |
 | TASK-NEXT-002 | **Cash on Delivery** (admin toggle + COD fee + max order value; order "awaiting payment" until delivered) | Most common payment for SL e-commerce | 001 | M | ◐ |
 | TASK-NEXT-003 | **Guest order tracking** (`/track` — order no. + email/phone, status timeline, courier tracking link added by admin) | Cuts "where is my order" contact | — | S | ◐ |
-| TASK-NEXT-004 | **School book-list → cart** — split 004a matcher ☑ · 004b review page ☑ · 004c admin saved lists ☐ · 004d school/grade picker ☐ (parent pastes a school list; fuzzy-match to products via `searchProducts`; review & add all; admin saves lists per school/grade) | Core seasonal (Jan) demand; builds on bundles | — | L | ◐ |
+| TASK-NEXT-004 | **School book-list → cart** — split 004a matcher ☑ · 004b review page ☑ · 004c admin saved lists ☑ · 004d school/grade picker ☑ (parent pastes a school list; fuzzy-match to products via `searchProducts`; review & add all; admin saves lists per school/grade) | Core seasonal (Jan) demand; builds on bundles | — | L | ◐ |
 | TASK-NEXT-005 | **Back-in-stock alerts** (notify-me on out-of-stock PDP; Resend email when stock > 0; admin sees demand per product) | Recovers lost sales; restock signal | — | M | ◐ |
 | TASK-NEXT-006 | **Abandoned-cart email** (cron finds signed-in carts idle > 24h; one reminder; unsubscribe) | Retention; cron infra exists (`CRON_SECRET`) | — | M | ◐ |
 | TASK-NEXT-007 | **Gift wrap & message** at checkout (admin-priced option, message on packing slip) | Higher order value | — | S | ◐ |
@@ -41,6 +41,13 @@ Size: S ≈ one sitting, M ≈ 1–2, L ≈ 3+ (split into sub-tasks before star
 - **002:** ~~COD fee, max COD order value, which areas allow COD.~~ Decided 2026-11-16: LKR 150 flat, max LKR 25,000 (before fee), admin-picked districts (all 25 on by default); all admin-editable.
 - **003:** ~~Couriers; manual links or API?~~ Decided 2026-11-16: manual — admin picks courier (Domex, Pronto, Koombiyo, SL Post, Other) + tracking no. + optional link.
 - **004:** ~~Photo upload (OCR) or paste only?~~ Decided 2026-11-16: paste-only for v1.
+  004c done 2026-11-27: `/admin/book-lists` (products:write) saves a list per school + grade + academic year
+  (unique, case/space-insensitive); lines keep the school's wording, product optional (unmatched = text only);
+  paste → 004a matcher fills rows; draft/published, copy to next year, audited. Migration `0028`.
+  004d reads published lists (RLS: anon sees published only).
+  004d code 2026-11-27: picker on `/book-list` (school → grade · year), loads the list into the existing review/add-all
+  flow via `loadSavedBookList`; saved variant preselected; unmatched lines get matcher alternatives; staff notes never sent.
+  Checked in demo mode and on local Supabase 2026-11-27 (item count shown, Add all adds the 3 matched seed items).
 - **008:** ~~Earn/redeem rates and expiry.~~ Decided 2026-11-17: 1 pt per LKR 100 (delivered orders), 1 pt = LKR 1, max 50% of subtotal, 12-month expiry; all admin-editable.
 - **010:** ~~Who provides translations.~~ Decided 2026-11-17: Claude drafts si/ta; native-speaker review before launch (010d).
 

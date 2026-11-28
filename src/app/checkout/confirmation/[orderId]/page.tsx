@@ -2,13 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Clock } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { canOfferGuestAccount } from "@/lib/auth/guest-account";
+import { SaveDetails } from "@/components/checkout/save-details";
 import { formatMoney } from "@/lib/pricing/money";
 import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Order confirmation" };
 
-export default async function ConfirmationPage({ params }: { params: Promise<{ orderId: string }> }) {
+export default async function ConfirmationPage({
+  params, searchParams,
+}: { params: Promise<{ orderId: string }>; searchParams: Promise<{ account?: string }> }) {
   const { orderId } = await params;
+  const { account } = await searchParams;
   const db = createAdminClient();
   const { data: order } = await db
     .from("orders")
@@ -21,6 +27,10 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ o
     .from("order_items")
     .select("product_name,quantity,line_total_minor")
     .eq("order_id", orderId);
+
+  const { data: { user } } = await (await createClient()).auth.getUser();
+  const offerAccount = canOfferGuestAccount(order, Boolean(user));
+  const accountCreated = account === "created" && Boolean(user) && order.customer_id === user?.id;
 
   const cod = order.payment_method === "cod";
   const paid = !cod && (order.status === "paid" || order.status === "fulfilled" || order.status === "shipped" || order.status === "delivered");
@@ -73,7 +83,14 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ o
         </div>
       </div>
 
-      <div className="mt-6 flex justify-center gap-3">
+      {accountCreated && (
+        <p className="mt-6 rounded-xl bg-mint/15 px-4 py-3 text-sm text-mint" role="status">
+          Account created — this order is saved to your account.
+        </p>
+      )}
+      {offerAccount && <SaveDetails orderId={order.id} email={order.email} />}
+
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link href="/products"><Button variant="outline">Continue shopping</Button></Link>
         <Link href="/account/orders"><Button>View my orders</Button></Link>
       </div>

@@ -2,8 +2,9 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Star, Check, Undo2, Trash2, ExternalLink } from "lucide-react";
+import { Star, Check, Undo2, Trash2, ExternalLink, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/admin/toast";
 import { setReviewApproval, deleteReview } from "@/lib/admin/review-actions";
@@ -115,8 +116,19 @@ export function ReviewsModeration({ reviews }: { reviews: AdminReview[] }) {
                   </div>
                   {r.title && <p className="mt-1.5 font-medium">{r.title}</p>}
                   {r.body && <p className="mt-0.5 text-sm text-ink-soft">{r.body}</p>}
+                  {r.photos.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {r.photos.map((p, i) => (
+                        <a key={p.url} href={p.url} target="_blank" rel="noopener noreferrer" className="relative block h-16 w-16 overflow-hidden rounded-lg border border-line" aria-label={`Open photo ${i + 1}`}>
+                          <Image src={p.url} alt={`Review photo ${i + 1}`} fill unoptimized sizes="64px" className="object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
                   <p className="mt-2 text-xs text-ink-soft">
                     {r.author} · {fmt(r.created_at)} ·{" "}
+                    {r.photos.length > 0 && <>{r.photos.length} photo{r.photos.length === 1 ? "" : "s"} · </>}
+                    {r.helpful > 0 && <span className="inline-flex items-center gap-0.5"><ThumbsUp className="h-3 w-3" /> {r.helpful} · </span>}
                     {r.product_slug ? (
                       <Link href={`/products/${r.product_slug}`} className="inline-flex items-center gap-0.5 hover:text-ink">
                         {r.product_name} <ExternalLink className="h-3 w-3" />

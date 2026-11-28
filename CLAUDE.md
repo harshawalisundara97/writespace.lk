@@ -6,7 +6,8 @@ behind `PaymentProvider` · Resend · Tailwind v4 · Zod · Vitest + Playwright.
 
 ## Read order
 1. This file + [PROGRESS.md](PROGRESS.md) — always.
-2. [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN.md) — the active plan; read the row for your task ID.
+2. [docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md) — the active plan (AUD-xx; findings in [docs/AUDIT_2026-11-27.md](docs/AUDIT_2026-11-27.md));
+   [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN.md) for NEXT-/CUST- tasks. Read only the row for your task ID.
 3. [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md) — only when you need to find where things live.
 4. [ARCHITECTURE.md](ARCHITECTURE.md) — design/data model rationale; [README.md](README.md) — setup/env.
 Older plans (customer, admin) are complete; open only for history of a specific task.

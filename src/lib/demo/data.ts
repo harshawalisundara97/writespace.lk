@@ -5,6 +5,7 @@ import type {
   Banner, Bundle, BundleItem, BundleWithItems, Category, Collection, PriceTier, ProductSpecs, ProductWithVariants, Promotion,
 } from "@/lib/types";
 import { DEFAULT_DELIVERY_SETTINGS } from "@/lib/checkout/delivery";
+import type { SavedBookList } from "@/lib/booklist/saved";
 
 // In-repo demo dataset mirroring supabase/seed.sql, used when Supabase isn't
 // configured so the storefront is viewable with zero setup.
@@ -120,6 +121,20 @@ export function demoBundleById(id: string): BundleWithItems | null {
   return def ? buildBundle(def) : null;
 }
 
+// ---- demo saved school book lists (TASK-NEXT-004c; mirrors supabase/seed.sql) ----
+export function demoBookLists(): SavedBookList[] {
+  return [{
+    id: "bl1", school: "Sample Primary School, Colombo", grade: "Grade 3", academic_year: 2027,
+    notes: "Sample list for local testing.", status: "published", created_at: now, updated_at: now,
+    items: [
+      { id: "bl1-1", label: "CR exercise books", product_id: "p3", variant_id: "p3-v0", quantity: 4, position: 0 },
+      { id: "bl1-2", label: "Crayons 24 colours", product_id: "p5", variant_id: "p5-v0", quantity: 1, position: 1 },
+      { id: "bl1-3", label: "Gel pens", product_id: "p1", variant_id: "p1-v0", quantity: 2, position: 2 },
+      { id: "bl1-4", label: "Geometry box", product_id: null, variant_id: null, quantity: 1, position: 3 },
+    ],
+  }];
+}
+
 export const demoBanners: Banner[] = [
   { id: "b1", title: "Back to School — up to 30% off", image_url: null, link_url: "/c/kids-corner", placement: "home_hero", position: 1 },
   { id: "b2", title: "New journals just landed", image_url: null, link_url: "/products/a5-dotted-notebook", placement: "home_hero", position: 2 },
@@ -204,7 +219,9 @@ import type { ReviewView } from "@/lib/reviews/types";
 
 const d = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400_000).toISOString();
 
-const DEMO_REVIEWS: Record<string, ReviewView[]> = {
+type DemoReview = Omit<ReviewView, "helpful" | "photos">;
+
+const DEMO_REVIEWS: Record<string, DemoReview[]> = {
   p1: [
     { id: "r1", rating: 5, title: "Kids love them", body: "Bright colours and they write so smoothly. My daughter uses them every day.", author: "Nimali P.", created_at: d(4), verified: true },
     { id: "r2", rating: 4, title: "Great value", body: "Good set for the price. One pen was a little faint but the rest are perfect.", author: "Rajiv S.", created_at: d(12), verified: true },
@@ -227,8 +244,20 @@ const DEMO_REVIEWS: Record<string, ReviewView[]> = {
   ],
 };
 
+// CUST-07 demo: helpful counts and a few photos (local images) so the PDP and admin show them.
+const DEMO_HELPFUL: Record<string, number> = { r1: 4, r2: 11, r3: 1, r4: 6, r6: 9, r7: 2, r8: 3, r9: 1 };
+const DEMO_PHOTOS: Record<string, string[]> = {
+  r2: ["/images/gel-pens.jpg"],
+  r4: ["/images/fountain-pen.jpg"],
+  r6: ["/images/dotted-notebook.jpg", "/images/banner-journals.jpg"],
+};
+
 export function demoProductReviews(productId: string): ReviewView[] {
-  return DEMO_REVIEWS[productId] ?? [];
+  return (DEMO_REVIEWS[productId] ?? []).map((r) => ({
+    ...r,
+    helpful: DEMO_HELPFUL[r.id] ?? 0,
+    photos: (DEMO_PHOTOS[r.id] ?? []).map((url) => ({ url })),
+  }));
 }
 
 // ---- demo orders (so the admin ops views are viewable without a backend) ----
@@ -286,6 +315,19 @@ export const demoOrders: DemoOrder[] = [
     payment: null,
     activity: [{ id: "ac7", action: "order.placed", after: { status: "pending_payment" }, created_at: d(0) }],
   },
+];
+
+// ---- demo co-purchase history (CUST-03 frequently bought together; mirrors seed.sql) ----
+// Kept apart from demoOrders so admin dashboard/customer stats stay unchanged.
+const basket = (n: number, status: string, productIds: string[]) =>
+  Array.from({ length: n }, () => ({ status, productIds }));
+
+export const demoOrderBaskets: { status: string; productIds: string[] }[] = [
+  ...basket(4, "delivered", ["p1", "p5"]),
+  ...basket(3, "paid", ["p3", "p1"]),
+  ...basket(3, "delivered", ["p2", "p6", "p3"]),
+  ...basket(2, "delivered", ["p4", "p5"]),     // below the 3-order threshold
+  ...basket(3, "cancelled", ["p4", "p1"]),     // cancelled — never counted
 ];
 
 const PAID = ["paid", "fulfilled", "shipped", "delivered"];
@@ -381,3 +423,18 @@ export function demoLoyalty() {
   ];
   return { enabled: true, balance: 163, pointValueMinor: 100, history };
 }
+
+// ---- search synonyms + zero-result log demo (CUST-01) ----
+export const demoSearchSynonyms: { id: string; term: string; alternatives: string[] }[] = [
+  { id: "syn-1", term: "exercise book", alternatives: ["notebook"] },
+  { id: "syn-2", term: "cr book", alternatives: ["notebook"] },
+  { id: "syn-3", term: "rubber", alternatives: ["eraser"] },
+  { id: "syn-4", term: "paint", alternatives: ["watercolour", "paint set"] },
+  { id: "syn-5", term: "පොත", alternatives: ["notebook"] },
+  { id: "syn-6", term: "பேனா", alternatives: ["pen"] },
+];
+export const demoSearchMisses: { term: string; count: number; last_seen: string }[] = [
+  { term: "geometry box", count: 14, last_seen: now },
+  { term: "school bag", count: 9, last_seen: now },
+  { term: "atlas", count: 4, last_seen: now },
+];

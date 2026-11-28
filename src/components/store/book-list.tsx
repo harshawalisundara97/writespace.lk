@@ -2,12 +2,13 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, Search, ShoppingBag } from "lucide-react";
+import { AlertTriangle, Check, School, Search, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/cart/cart-provider";
 import { formatMoney } from "@/lib/pricing/money";
 import { MAX_QTY, reviewSubtotalMinor, reviewToCartItems } from "@/lib/booklist/match";
-import { matchBookList, type BookListMatch, type BookListProduct } from "@/lib/booklist/actions";
+import { loadSavedBookList, matchBookList, type BookListMatch, type BookListProduct, type LoadedBookList } from "@/lib/booklist/actions";
+import { pickerGrades, pickerSchools, type BookListOption } from "@/lib/booklist/saved";
 
 interface Row { productId: string | null; variantId: string | null; quantity: number; include: boolean }
 
@@ -19,12 +20,19 @@ const firstInStock = (p: BookListProduct | undefined) => p?.variants.find((v) =>
 
 function initialRow(l: BookListMatch): Row {
   const p = l.best?.product;
-  const v = firstInStock(p);
+  const v = p?.variants.find((x) => x.id === l.variantId) ?? firstInStock(p);
   return { productId: p?.id ?? null, variantId: v?.id ?? null, quantity: l.quantity, include: !!v && v.available > 0 };
 }
 
-export function BookListClient() {
+export function BookListClient({ lists = [] }: { lists?: BookListOption[] }) {
   const cart = useCart();
+  const schools = pickerSchools(lists);
+  const [school, setSchool] = useState("");
+  const [listId, setListId] = useState("");
+  const [source, setSource] = useState<LoadedBookList | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
+  const [loading, startLoad] = useTransition();
+  const grades = school ? pickerGrades(lists, school) : [];
   const [text, setText] = useState("");
   const [lines, setLines] = useState<BookListMatch[] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -37,8 +45,25 @@ export function BookListClient() {
     setMessage(null);
     start(async () => {
       const res = await matchBookList(text);
-      if (res.ok) { setLines(res.lines); setRows(res.lines.map(initialRow)); setError(null); }
+      if (res.ok) { setLines(res.lines); setRows(res.lines.map(initialRow)); setError(null); setSource(null); }
       else { setLines(null); setError(res.error); }
+    });
+  }
+
+  function pickSchool(name: string) {
+    setSchool(name);
+    const own = name ? pickerGrades(lists, name) : [];
+    setListId(own.length === 1 ? own[0].id : "");
+    setPickError(null);
+  }
+
+  function loadList(e: React.FormEvent) {
+    e.preventDefault();
+    setMessage(null);
+    startLoad(async () => {
+      const res = await loadSavedBookList(listId);
+      if (res.ok) { setLines(res.lines); setRows(res.lines.map(initialRow)); setSource(res.list); setPickError(null); setError(null); }
+      else setPickError(res.error);
     });
   }
 
@@ -75,6 +100,35 @@ export function BookListClient() {
 
   return (
     <div className="mt-8 space-y-8">
+      {schools.length > 0 && (
+        <form onSubmit={loadList} className="space-y-4 rounded-2xl border border-line bg-paper p-5">
+          <h2 className="flex items-center gap-2 font-medium text-ink"><School className="h-4 w-4 text-brand" />Find your school&apos;s list</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm">
+              <span className="mb-1 block text-ink-soft">School</span>
+              <select value={school} onChange={(e) => pickSchool(e.target.value)} className={`${input} h-10 w-full`}>
+                <option value="">Choose a school</option>
+                {schools.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm">
+              <span className="mb-1 block text-ink-soft">Grade</span>
+              <select value={listId} onChange={(e) => { setListId(e.target.value); setPickError(null); }} disabled={!school}
+                className={`${input} h-10 w-full disabled:opacity-60`}>
+                <option value="">{school ? "Choose a grade" : "Choose a school first"}</option>
+                {grades.map((g) => <option key={g.id} value={g.id}>{g.grade} · {g.academic_year} ({g.lines} item{g.lines === 1 ? "" : "s"})</option>)}
+              </select>
+            </label>
+          </div>
+          {pickError && <p role="alert" className="text-sm text-accent">{pickError}</p>}
+          <Button type="submit" disabled={loading || !listId} className="w-full sm:w-auto">
+            <School className="h-4 w-4" />{loading ? "Loading…" : "Show this list"}
+          </Button>
+        </form>
+      )}
+
+      {schools.length > 0 && <p className="text-center text-sm text-ink-soft">School not listed? Paste the list instead.</p>}
+
       <form onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-paper p-5">
         <label className="block text-sm">
           <span className="mb-1 block font-medium text-ink">Your book list</span>
@@ -84,18 +138,23 @@ export function BookListClient() {
         <p className="text-xs text-ink-soft">Tip: add quantities like “x3” or “4 nos”. Headings ending in “:” are ignored. Up to 100 items.</p>
         {error && <p role="alert" className="text-sm text-accent">{error}</p>}
         <Button type="submit" disabled={matching || !text.trim()} className="w-full sm:w-auto">
-          <Search className="h-4 w-4" />{matching ? "Matching…" : lines ? "Match again" : "Find my items"}
+          <Search className="h-4 w-4" />{matching ? "Matching…" : lines && !source ? "Match again" : "Find my items"}
         </Button>
       </form>
 
       {lines && (
         <section aria-live="polite" className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-xl font-semibold text-ink">Check your matches</h2>
+            <h2 className="font-display text-xl font-semibold text-ink">{source ? `${source.school} · ${source.grade}` : "Check your matches"}</h2>
             <p className="text-sm text-ink-soft">
               {counts.matched} matched · {counts.review} to check · {counts.unmatched} not found
             </p>
           </div>
+          {source && (
+            <p className="text-sm text-ink-soft">
+              {source.academicYear} list, prepared by WriteSpace.lk from the school&apos;s list. Untick anything you already have.
+            </p>
+          )}
 
           <ul className="divide-y divide-line rounded-2xl border border-line bg-paper">
             {lines.map((l, i) => {

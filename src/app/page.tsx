@@ -14,6 +14,7 @@ import { Testimonials } from "@/components/store/home/testimonials";
 import { BrandStory } from "@/components/store/home/brand-story";
 import { Newsletter } from "@/components/store/home/newsletter";
 import { HomeAd } from "@/components/store/home/home-ad";
+import { RecentlyViewedStrip } from "@/components/store/recently-viewed";
 
 export const revalidate = 60;
 
@@ -116,6 +117,8 @@ export default async function HomePage() {
           <ProductGrid products={bts} />
         </section>
       )}
+
+      <RecentlyViewedStrip className="ws-container mt-16" />
 
       <BrandStory />
       <HomeAd banners={adBanners} />
