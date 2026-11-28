@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendOrderConfirmation } from "@/lib/email/order";
+import { clearPurchasedCartItems } from "@/lib/cart/clear";
 
 // Gateway-agnostic order transitions shared by the payment webhooks
 // (Stripe, PayHere). Both are no-ops unless the order is still pending_payment.
@@ -20,7 +21,7 @@ export async function markPaid(
 ) {
   const { data: order } = await db
     .from("orders")
-    .select("id,status,order_number,email,total_minor,currency")
+    .select("id,status,order_number,email,total_minor,currency,cart_id")
     .eq("id", orderId)
     .maybeSingle();
   if (!order || order.status !== "pending_payment") return; // already handled or gone
@@ -34,6 +35,7 @@ export async function markPaid(
 
   await db.from("orders").update({ status: "paid", reserved_until: null, placed_at: new Date().toISOString() }).eq("id", orderId);
   await db.from("payments").update({ status: "succeeded", provider_payment_id: providerPaymentId }).eq("order_id", orderId);
+  await clearPurchasedCartItems(db, order.cart_id, items.map((i) => i.variant_id));
 
   await db.from("audit_logs").insert({
     action: "order.paid", entity: "orders", entity_id: orderId,

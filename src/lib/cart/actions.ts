@@ -45,6 +45,11 @@ async function resolveCartId(create = true): Promise<string | null> {
   return data?.id ?? null;
 }
 
+/** This visitor's existing cart id (never creates one); stored on the order (AUD-04). */
+export async function getCartId(): Promise<string | null> {
+  return resolveCartId(false);
+}
+
 export async function getCartLines(): Promise<CartLine[]> {
   const cartId = await resolveCartId(false);
   if (!cartId) return [];

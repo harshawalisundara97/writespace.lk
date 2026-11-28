@@ -2,7 +2,8 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getCartLines, getPromoCode } from "@/lib/cart/actions";
+import { getCartId, getCartLines, getPromoCode } from "@/lib/cart/actions";
+import { clearPurchasedCartItems } from "@/lib/cart/clear";
 import { getActivePromotions, getStoreSettings } from "@/lib/catalog/queries";
 import { computeTotals } from "@/lib/pricing/cart-total";
 import { getPaymentProvider } from "@/lib/payments";
@@ -44,8 +45,8 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
   const userId = auth.user?.id ?? null;
 
   // Recompute everything server-side — never trust client prices.
-  const [lines, code, promotions, settings] = await Promise.all([
-    getCartLines(), getPromoCode(), getActivePromotions(), getStoreSettings(),
+  const [lines, code, promotions, settings, cartId] = await Promise.all([
+    getCartLines(), getPromoCode(), getActivePromotions(), getStoreSettings(), getCartId(),
   ]);
   if (lines.length === 0) return { ok: false, error: "Your cart is empty" };
   if (!isDeliveryMethodEnabled(delivery_method, toDeliverySettings(settings))) {
@@ -125,6 +126,7 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
       delivery_method,
       idempotency_key: idempotencyKey,
       reserved_until: reservedUntil,
+      cart_id: cartId,
     })
     .select("id, order_number")
     .single();
@@ -144,8 +146,16 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
     }
   }
 
+  // Undo a half-created order: free the hold and cancel it (the 0021 cancel
+  // trigger credits back any redeemed points).
+  const abort = async (error: string): Promise<CheckoutResult> => {
+    await db.rpc("release_stock", { items });
+    await db.from("orders").update({ status: "cancelled", reserved_until: null }).eq("id", order.id);
+    return { ok: false, error };
+  };
+
   // Snapshot line items.
-  await db.from("order_items").insert(
+  const { error: itemsErr } = await db.from("order_items").insert(
     lines.map((l) => ({
       order_id: order.id,
       variant_id: l.variant_id,
@@ -156,16 +166,17 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
       line_total_minor: l.unit_price_minor * l.quantity,
     })),
   );
+  if (itemsErr) return abort("Could not create order. Please try again.");
 
   if (cod) {
     return placeCodOrder(db, {
-      orderId: order.id, orderNumber: order.order_number, email: address.email, totalMinor, currency: settings.currency, items,
+      orderId: order.id, orderNumber: order.order_number, email: address.email, totalMinor, currency: settings.currency, items, cartId,
       emailItems: lines.map((l) => ({ name: l.product_name, quantity: l.quantity, lineTotalMinor: l.unit_price_minor * l.quantity })),
     });
   }
 
   // Payment row + provider intent.
-  const { data: payment } = await db
+  const { data: payment, error: paymentErr } = await db
     .from("payments")
     .insert({
       order_id: order.id,
@@ -176,6 +187,7 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
     })
     .select("id")
     .single();
+  if (paymentErr || !payment) return abort("Could not start payment. Please try again.");
 
   try {
     const intent = await getPaymentProvider().createIntent({
@@ -193,9 +205,7 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
         country: "Sri Lanka",
       },
     });
-    if (payment) {
-      await db.from("payments").update({ provider_payment_id: intent.providerPaymentId }).eq("id", payment.id);
-    }
+    await db.from("payments").update({ provider_payment_id: intent.providerPaymentId }).eq("id", payment.id);
     return {
       ok: true,
       orderId: order.id,
@@ -206,34 +216,39 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
     };
   } catch (e) {
     // Roll back the hold so stock isn't stranded if the gateway call fails.
-    await db.rpc("release_stock", { items });
-    await db.from("orders").update({ status: "cancelled", reserved_until: null }).eq("id", order.id);
-    const msg = e instanceof Error ? e.message : "Payment setup failed";
-    return { ok: false, error: msg };
+    return abort(e instanceof Error ? e.message : "Payment setup failed");
   }
 }
 
 type AdminDb = ReturnType<typeof createAdminClient>;
 
 /**
- * Cash on delivery: commit the reserved stock now (the order is placed), record
- * an unpaid "cod" payment, audit and email. The order stays pending_payment
+ * Cash on delivery: record an unpaid "cod" payment, commit the reserved stock
+ * (the order is placed), clear the purchased lines from the cart, audit and email. The order stays pending_payment
  * (awaiting payment) until it is marked delivered.
  */
 async function placeCodOrder(
   db: AdminDb,
   o: { orderId: string; orderNumber: string; email: string; totalMinor: number; currency: string;
-    items: { variant_id: string; quantity: number }[]; emailItems: { name: string; quantity: number; lineTotalMinor: number }[] },
+    items: { variant_id: string; quantity: number }[]; emailItems: { name: string; quantity: number; lineTotalMinor: number }[];
+    cartId: string | null },
 ): Promise<CheckoutResult> {
-  const { error: commitErr } = await db.rpc("commit_stock", { items: o.items });
-  if (commitErr) {
+  const fail = async (): Promise<CheckoutResult> => {
     await db.rpc("release_stock", { items: o.items });
     await db.from("orders").update({ status: "cancelled", reserved_until: null }).eq("id", o.orderId);
     return { ok: false, error: "Could not place order. Please try again." };
-  }
-  await db.from("payments").insert({
+  };
+  // Payment row first: while the stock is only reserved, a failure can still be undone by a release.
+  const { error: paymentErr } = await db.from("payments").insert({
     order_id: o.orderId, provider: "cod", status: "requires_payment", amount_minor: o.totalMinor, currency: o.currency,
   });
+  if (paymentErr) return fail();
+  const { error: commitErr } = await db.rpc("commit_stock", { items: o.items });
+  if (commitErr) {
+    await db.from("payments").update({ status: "failed" }).eq("order_id", o.orderId);
+    return fail();
+  }
+  await clearPurchasedCartItems(db, o.cartId, o.items.map((i) => i.variant_id));
   await db.from("audit_logs").insert({
     action: "order.placed_cod", entity: "orders", entity_id: o.orderId,
     after: { status: "pending_payment", payment_method: "cod", total_minor: o.totalMinor },

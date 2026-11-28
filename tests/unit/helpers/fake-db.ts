@@ -31,6 +31,7 @@ export function createFakeDb(responder: Responder = () => ({ data: null, error: 
       upsert: (p: unknown) => { setOp("upsert", p); return builder; },
       delete: () => { setOp("delete"); return builder; },
       eq: (col: string, val: unknown) => { call.filters.push([col, val]); return builder; },
+      in: (col: string, vals: unknown) => { call.filters.push([`${col}:in`, vals]); return builder; },
       order: () => builder,
       maybeSingle: resolve,
       single: resolve,

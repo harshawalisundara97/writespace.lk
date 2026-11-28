@@ -47,7 +47,7 @@ Stack: Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres/Auth/Sto
 | `orders/` | `state-machine.ts` (status transitions), `number.ts`, `tracking.ts` + `track-actions.ts` (guest `/track`) |
 | `auth/` | `guards.ts` (`requirePerm`), `permissions.ts` (permission registry + staff guards), `user.ts`, `actions.ts` |
 | `catalog/` | `queries.ts`, `search-action.ts`, `specs.ts` (spec fields/filters), `pricing-tiers.ts` (bulk pricing), `bundles.ts`, `variant-color.ts`, `demo-image.ts` |
-| `cart/` | `actions.ts`, `summary.ts`, `abandoned.ts` + `unsubscribe-actions.ts` (abandoned-cart email) |
+| `cart/` | `actions.ts`, `summary.ts`, `clear.ts` (post-order clear), `abandoned.ts` + `unsubscribe-actions.ts` (abandoned-cart email) |
 | `checkout/` | `actions.ts` (server-recomputed totals, order creation), `delivery.ts`, `cod.ts`, `gift.ts` |
 | `reviews/` | `queries.ts`, `actions.ts`, `types.ts` |
 | `email/` | `order.ts` (order templates + `renderOrderEmail`), `enquiry.ts`, `quote.ts`, `marketing.ts` |
