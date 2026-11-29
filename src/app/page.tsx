@@ -15,6 +15,7 @@ import { BrandStory } from "@/components/store/home/brand-story";
 import { Newsletter } from "@/components/store/home/newsletter";
 import { HomeAd } from "@/components/store/home/home-ad";
 import { RecentlyViewedStrip } from "@/components/store/recently-viewed";
+import { PlayEntry } from "@/components/store/home/play-entry";
 
 export const revalidate = 60;
 
@@ -71,6 +72,8 @@ export default async function HomePage() {
           </div>
         </div>
       )}
+
+      <PlayEntry />
 
       {/* Shop by category */}
       <section className="ws-container mt-16">
