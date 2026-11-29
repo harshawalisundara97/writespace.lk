@@ -36,6 +36,22 @@
         "3002"
       ],
       "port": 3002
+    },
+    {
+      "name": "WriteSpace play demo",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NEXT_PUBLIC_SUPABASE_URL=",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY=",
+        "NEXT_PUBLIC_PLAY_ENABLED=1",
+        "npm",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3005"
+      ],
+      "port": 3005
     }
   ]
 }
