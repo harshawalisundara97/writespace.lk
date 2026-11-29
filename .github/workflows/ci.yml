@@ -1,0 +1,46 @@
+name: CI
+
+# Code-quality gate for pull requests into main.
+# The production build + deploy is handled by Vercel's Git integration
+# (which runs the Preview build on every PR with the project's env vars),
+# so CI here covers types, lint, and unit tests — no secrets required.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck · Lint · Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Lint is currently non-blocking: main has pre-existing lint errors
+      # (next/no-html-link-for-pages, setState-in-effect). Once those are
+      # cleared, drop `continue-on-error` so lint blocks merges too.
+      - name: Lint
+        run: npm run lint
+        continue-on-error: true
+
+      - name: Unit tests
+        run: npm test
