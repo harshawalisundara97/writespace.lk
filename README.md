@@ -36,13 +36,55 @@ stripe listen --forward-to localhost:3000/api/webhooks/stripe
 ```
 Copy the printed signing secret into `STRIPE_WEBHOOK_SECRET`.
 
-## Deploy (Netlify — commercial use OK)
+## Deployment (Vercel)
 
-- Connect the repo in Netlify; it auto-detects Next.js.
-- Set all env vars from `.env.example` in Netlify project settings.
-- Point the Stripe webhook at `https://<your-domain>/api/webhooks/stripe`.
-- Schedule the reservation sweep (Netlify scheduled function or Supabase cron)
-  to call `sweep_expired_reservations()` every few minutes.
+Production is hosted on **Vercel** and deployed automatically from GitHub.
+No manual CLI deploys, no deploy hooks, no force pushes.
+
+- **Production URL:** https://write-space-lk.vercel.app
+- **Vercel project:** `write-space-lk` (team `nuvira2`)
+- **GitHub repo:** `harshawalisundara97/writespace.lk`
+- **Production branch:** `main`
+
+### Feature branch → PR → Preview → Approval → Merge → Production
+
+1. Branch off `main`: `git switch -c feat/<name>`.
+2. Implement the change, then run the local gate:
+   ```bash
+   npm run typecheck && npm run lint && npm test && npm run build
+   ```
+3. Commit only the files for that task; push the branch.
+4. Open a Pull Request targeting `main`.
+5. Two checks must pass on the PR:
+   - **CI** (GitHub Actions, `.github/workflows/ci.yml`) — typecheck, lint, unit tests.
+   - **Vercel** — builds and publishes a **Preview deployment**; its preview URL
+     is posted as a check / PR comment for review.
+6. Review the Preview deployment.
+7. Merge **only after approval**. On merge to `main`, Vercel automatically builds
+   and deploys the merged commit to production.
+
+Environment variables and secrets live in the **Vercel project settings**
+(Settings → Environment Variables) — never commit them. The Stripe webhook
+points at `https://write-space-lk.vercel.app/api/webhooks/stripe`. The
+abandoned-cart sweep runs via the Vercel Cron declared in `vercel.json`.
+
+### Verify a deployment
+
+- **Vercel dashboard → Deployments:** the newest `main` deployment should be
+  **Ready** and tagged *Production*, labelled with the `main` commit SHA it built.
+- **Live check:** `https://write-space-lk.vercel.app` returns HTTP 200 with a
+  `server: Vercel` header; confirm the homepage and affected pages reflect the
+  merged change.
+
+### Troubleshoot a failed deployment
+
+1. Open the failed deployment in Vercel and read the **Build Logs**.
+2. Most failures are a missing/renamed **environment variable**, or a build error
+   that also fails `npm run build` locally — reproduce locally first.
+3. A red **CI** check (types/lint/tests) blocks merge independently of Vercel —
+   fix it and push to the same branch.
+4. Never patch production with a manual `vercel --prod` deploy or a force push to
+   `main`; push the fix through a PR and let the merge redeploy.
 
 ## Scripts
 
