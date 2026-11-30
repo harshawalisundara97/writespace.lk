@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/pricing/money";
 import { deliveryMethod } from "@/lib/checkout/delivery";
 import type { OrderStatus } from "@/lib/types";
+import { formatLkDate, formatLkDateTime } from "@/lib/format/date";
 
 export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -29,7 +30,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
       <PageHeader
         title={order.order_number}
         breadcrumbs={[{ label: "Orders", href: "/admin/orders" }, { label: order.order_number }]}
-        description={`${order.email} · ${new Date(order.created_at).toLocaleString("en-GB")}`}
+        description={`${order.email} · ${formatLkDateTime(order.created_at)}`}
         actions={<>
           <Link href={`/admin/orders/${order.id}/invoice`} target="_blank"><Button variant="outline" size="sm">Print invoice</Button></Link>
           <Link href={`/admin/orders/${order.id}/invoice?slip=1`} target="_blank"><Button variant="outline" size="sm">Packing slip</Button></Link>
@@ -90,7 +91,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                 {refunds.map((r) => (
                   <li key={r.id} className="flex justify-between text-ink-soft">
                     <span>{formatMoney(r.amount_minor, order.currency)} · {r.status}{r.restocked ? " · restocked" : ""}</span>
-                    <span>{new Date(r.created_at).toLocaleDateString("en-GB")}</span>
+                    <span>{formatLkDate(r.created_at)}</span>
                   </li>
                 ))}
               </ul>

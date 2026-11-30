@@ -6,6 +6,7 @@ import { LoyaltyPanel } from "@/components/admin/loyalty-panel";
 import { getAdminCustomerLoyalty } from "@/lib/loyalty/admin-queries";
 import { StatusBadge } from "@/components/store/status-badge";
 import { formatMoney } from "@/lib/pricing/money";
+import { formatLkDate } from "@/lib/format/date";
 
 export default async function AdminCustomerDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,7 +32,7 @@ export default async function AdminCustomerDetail({ params }: { params: Promise<
             {orders.map((o) => (
               <tr key={o.id} className="border-t border-line">
                 <td className="px-4 py-3"><Link href={`/admin/orders/${o.id}`} className="text-accent hover:underline">{o.order_number}</Link></td>
-                <td className="px-4 py-3 text-ink-soft">{new Date(o.created_at).toLocaleDateString()}</td>
+                <td className="px-4 py-3 text-ink-soft">{formatLkDate(o.created_at)}</td>
                 <td className="px-4 py-3"><StatusBadge status={o.status} /></td>
                 <td className="px-4 py-3 text-right">{formatMoney(o.total_minor, o.currency)}</td>
               </tr>

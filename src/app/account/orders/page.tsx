@@ -4,9 +4,10 @@ import { StatusBadge } from "@/components/store/status-badge";
 import { formatMoney } from "@/lib/pricing/money";
 import { Button } from "@/components/ui/button";
 import type { OrderStatus } from "@/lib/types";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 export const metadata = { title: "My orders" };
-const fmtDate = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(iso));
+const fmtDate = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: LK_TIME_ZONE }).format(new Date(iso));
 
 export default async function MyOrdersPage() {
   const orders = await getMyOrders();

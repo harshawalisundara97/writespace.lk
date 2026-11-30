@@ -30,6 +30,7 @@ Security-critical first, then money/stock integrity, then account flows, then th
 | AUD-12 | Hardening: headers, bucket limits, read perms, demo fail-safe, proxy rename | SEC-09, SEC-10, SEC-11, SEC-13, IMP-03 | — | ☐ |
 | AUD-13 | Newsletter persistence (owner decision) | BUG-11 | owner: store or hide? | ⛔ |
 | AUD-14 | Lint clean-up, images, small fixes | BUG-15, IMP-01, IMP-05, BUG-14 (chargeback flag) | — | ☐ |
+| PREV-01 | Live-preview fixes: demo add-to-cart notice, Sri Lanka times, reminder link | live-site audit 2026-11-28 | — | ☑ 2026-11-29 (branch `fix/prev-01-live-preview`, PR pending) |
 
 ## Tasks
 
@@ -132,3 +133,19 @@ opt-in) or remove the form. Until then nothing changes.
 **AUD-14 — Clean-up.** Fix the 12 lint errors (incl. `Date.now()` in `product-card`); `next/image` + `remotePatterns`
 and `alt` for product images; log ids in bulk product audit; zod for `updateProfile`; flag order + email staff on PayHere
 chargeback. Done when: `npx eslint src` has 0 errors; images lazy-load; 375 px check.
+
+**PREV-01 — Live-preview fixes (from the 2026-11-28 live-site audit).** *Done 2026-11-29; committed on branch `fix/prev-01-live-preview` 2026-11-30 (PR pending).*
+- Add to cart: `CartProvider` takes `cartEnabled` (`hasSupabase()`, from `layout.tsx`); a failed single-item add shows a
+  bottom notice (demo: "Preview only: the cart isn't switched on yet, so nothing was added."; live: the server's error),
+  and the fly-to-cart dot is skipped in demo. Server actions unchanged; covers product page, product card, quick view, drawer.
+- Times: `src/lib/format/date.ts` (`LK_TIME_ZONE`, `lkFormat`, `formatLkDate`, `formatLkDateTime`); 18 display call sites
+  now format in Asia/Colombo (server pages used UTC on Vercel, client pages the viewer's clock). Stored timestamps unchanged.
+  Test `tests/unit/lk-date.test.ts` (passes under UTC and America/New_York).
+- Abandoned-cart email links to `/checkout` (no `/cart` route; cart is a drawer).
+Verified: typecheck, vitest 374/374, build, eslint clean on changed files; local demo (:3001) — PDP add shows the notice,
+admin order and /track both show 09:06 for the same demo order. Not verified: the reminder email itself (needs Supabase +
+Resend), a signed-out customer opening `/checkout` from the email sees an empty cart until they sign in.
+Follow-ups (no code yet): product photos (real-photo task pending; all `public/images/*.jpg` are unrelated stock photos);
+homepage labels not in `dictionaries.ts` stay English in si/ta ("Shop now", "Shop by category", "View all", "Deals of the
+day", stats labels); stats band hard-codes "12000+ customers / 500+ products / 48h / 4.8★" — confirm with the owner;
+dashboard day buckets may still group by UTC day (not checked).

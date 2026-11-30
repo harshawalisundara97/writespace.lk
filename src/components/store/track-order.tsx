@@ -5,9 +5,10 @@ import { Check, ExternalLink, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/store/status-badge";
 import { trackOrder, type TrackedOrder } from "@/lib/orders/track-actions";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 const fmt = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: LK_TIME_ZONE }).format(new Date(iso));
 
 const TERMINAL_COPY = {
   cancelled: "This order was cancelled.",

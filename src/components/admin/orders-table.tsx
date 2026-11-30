@@ -5,13 +5,14 @@ import { StatusBadge } from "@/components/store/status-badge";
 import { EmptyState } from "@/components/admin/ui";
 import { formatMoney } from "@/lib/pricing/money";
 import type { OrderStatus } from "@/lib/types";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 export interface OrderRow {
   id: string; order_number: string; email: string; status: OrderStatus;
   total_minor: number; currency: string; created_at: string;
 }
 
-const fmtDate = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(iso));
+const fmtDate = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: LK_TIME_ZONE }).format(new Date(iso));
 
 export function OrdersTable({ rows }: { rows: OrderRow[] }) {
   const columns: Column<OrderRow>[] = [

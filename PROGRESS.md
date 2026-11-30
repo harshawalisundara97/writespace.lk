@@ -12,6 +12,7 @@ and Resend keys: **not set / unknown**. `vercel.json` exists; production deploy 
 
 ## Current task
 - RCAT-01 (demo catalogue switch `DEMO_CATALOG`, default `sample`; sample fixtures split out unchanged) verified and committed 2026-11-29. Plan: [docs/REAL_CATALOG_PREVIEW_PLAN.md](docs/REAL_CATALOG_PREVIEW_PLAN.md); RCAT-02 waits for product prices. Real product images (uncommitted): 21 in `public/images/products/`, report in `product-photos/MAPPING_REPORT.md`.
+- PREV-01 (live-preview fixes: demo add-to-cart notice, Sri Lanka times, reminder link → `/checkout`) verified locally 2026-11-29; committed on branch `fix/prev-01-live-preview` 2026-11-30 (PR pending). Real product photos: separate task, not started.
 - AUD-04 (cart cleared after order + checkout insert errors) verified on local Supabase 2026-11-28 — committed 2026-11-28.
 - AUD-03 (review re-moderation + verified flag + author name) verified on local Supabase 2026-11-28 — committed 2026-11-28.
 - AUD-02 (customer row guard + enforce blocking) verified on local Supabase 2026-11-28 — committed 2026-11-28.
@@ -82,12 +83,16 @@ Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN
 - Google sign-in: production must allow `https://writespace.lk/**` and `https://www.writespace.lk/**` as redirect URLs, or Supabase falls back to the Site URL.
 - Blocking is checked per action; an already signed-in blocked customer keeps browsing until their next guarded action. Guest quotes/checkout stay open to anyone (by design).
 - Reviews: `verified` and `author_name` are fixed at insert (a later purchase or name change doesn't update them; reviews written before `0032` were backfilled). Photo uploads abandoned before finalising stay in the bucket until the review is deleted.
-- Abandoned-cart reminder email links to `/cart`, which 404s (cart is a drawer).
+- Product images: all `public/images/*.jpg` are unrelated stock photos (seed + demo use them / Picsum); real photos task pending.
+- si/ta: homepage section labels are hard-coded English; stats band numbers are hard-coded marketing claims (unconfirmed).
 - PayHere chargebacks (-3) are only audit-logged; order status unchanged.
 - PayHere refund API has no idempotency key; a retried admin refund could double-refund at PayHere (pending `refunds` row is the only guard). Live mode needs the server IP whitelisted by PayHere support.
 - Open: Stripe LKR support / day-1 gateway (ARCHITECTURE.md §12).
 
 ## Last verification
+2026-11-29 — PREV-01: typecheck, vitest 374/374 (3 new in `lk-date.test.ts`), build OK, eslint clean on changed files.
+Local demo (:3001): PDP "Add to cart" shows the preview notice, no "Added" state; admin order + /track show the same time.
+
 2026-11-28 — AUD-04 on local Supabase (`0033` applied): browser (:3003) as `aud01cust` — COD pickup order → cart empty
 (DB + drawer); paid path via signed PayHere notify to the local webhook (fake local merchant creds) → order `paid`, cart
 empty; abandoned-cart cron skips the emptied cart. typecheck, vitest 371/371 (7 new in `checkout-cart-clear.test.ts`),

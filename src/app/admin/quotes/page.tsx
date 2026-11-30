@@ -4,6 +4,7 @@ import { getAdminQuotes } from "@/lib/admin/quote-queries";
 import { PageHeader } from "@/components/admin/ui";
 import { QuoteStatusBadge } from "@/components/admin/quote-status";
 import { formatMoney } from "@/lib/pricing/money";
+import { formatLkDate } from "@/lib/format/date";
 
 type SP = Record<string, string | string[] | undefined>;
 const STATUSES = ["requested", "priced", "accepted", "converted", "declined", "expired"] as const;
@@ -37,7 +38,7 @@ export default async function AdminQuotesPage({ searchParams }: { searchParams: 
               <tr key={r.id} className="border-t border-line">
                 <td className="px-4 py-3"><Link href={`/admin/quotes/${r.id}`} className="font-medium text-accent hover:underline">{r.quote_number}</Link></td>
                 <td className="px-4 py-3">{r.company ?? r.contact_name}<span className="block text-ink-soft">{r.email}</span></td>
-                <td className="px-4 py-3 text-ink-soft">{new Date(r.created_at).toLocaleDateString()}</td>
+                <td className="px-4 py-3 text-ink-soft">{formatLkDate(r.created_at)}</td>
                 <td className="px-4 py-3"><QuoteStatusBadge status={r.status} /></td>
                 <td className="px-4 py-3 text-right tabular-nums">{formatMoney(r.total_minor, "LKR")}</td>
               </tr>

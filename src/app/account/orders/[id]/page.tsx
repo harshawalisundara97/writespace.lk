@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/store/status-badge";
 import { ReorderButton } from "@/components/account/reorder-button";
 import { formatMoney } from "@/lib/pricing/money";
 import { deliveryMethod } from "@/lib/checkout/delivery";
+import { formatLkDateTime } from "@/lib/format/date";
 
 export const metadata = { title: "Order details" };
 
@@ -20,7 +21,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-semibold">{order.order_number}</h1>
-          <p className="mt-1 text-sm text-ink-soft">Placed {new Date(order.placed_at ?? order.created_at).toLocaleString()}</p>
+          <p className="mt-1 text-sm text-ink-soft">Placed {formatLkDateTime(order.placed_at ?? order.created_at)}</p>
         </div>
         <StatusBadge status={order.status} />
       </div>

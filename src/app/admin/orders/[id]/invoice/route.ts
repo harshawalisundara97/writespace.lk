@@ -3,6 +3,7 @@ import { getAdminOrder } from "@/lib/admin/queries";
 import { getStoreSettings } from "@/lib/catalog/queries";
 import { formatMoney } from "@/lib/pricing/money";
 import { deliveryMethod } from "@/lib/checkout/delivery";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const settings = await getStoreSettings();
   const addr = (order.shipping_address ?? {}) as Record<string, string>;
   const cur = order.currency;
-  const date = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(order.created_at));
+  const date = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: LK_TIME_ZONE }).format(new Date(order.created_at));
 
   const slipRows = items.map((i: { product_name: string; sku: string; quantity: number }) =>
     `<tr><td><span class="box"></span></td><td>${esc(i.product_name)}<div class="sku">${esc(i.sku)}</div></td><td class="r">${i.quantity}</td></tr>`,

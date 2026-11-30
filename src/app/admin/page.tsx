@@ -7,9 +7,10 @@ import { PageHeader, Card, StatCard, EmptyState } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/store/status-badge";
 import { formatMoney } from "@/lib/pricing/money";
 import type { OrderStatus } from "@/lib/types";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 type SP = Record<string, string | string[] | undefined>;
-const fmtDate = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short" }).format(new Date(iso));
+const fmtDate = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone: LK_TIME_ZONE }).format(new Date(iso));
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;

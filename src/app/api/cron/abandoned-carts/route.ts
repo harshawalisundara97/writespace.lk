@@ -51,7 +51,7 @@ export async function GET(req: Request) {
 
     const unsubscribeUrl = `${SITE}/unsubscribe?c=${c.id}&t=${unsubscribeToken(c.id, unsubSecret)}`;
     const ok = await sendEmail(c.email!, renderCartReminder({
-      firstName: c.full_name?.trim().split(/\s+/)[0] ?? null, items, currency, cartUrl: `${SITE}/cart`, unsubscribeUrl,
+      firstName: c.full_name?.trim().split(/\s+/)[0] ?? null, items, currency, cartUrl: `${SITE}/checkout`, unsubscribeUrl,
     }), { "List-Unsubscribe": `<${unsubscribeUrl}>` });
     if (!ok) { skipped++; continue; }
     // Stamping reminder_sent_at also bumps updated_at (carts trigger) — fine:

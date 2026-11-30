@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/admin/toast";
 import { setReviewApproval, deleteReview } from "@/lib/admin/review-actions";
 import type { AdminReview } from "@/lib/admin/catalog-queries";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 type Filter = "pending" | "approved" | "all";
 
@@ -25,7 +26,7 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-const fmt = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+const fmt = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: LK_TIME_ZONE }).format(new Date(iso));
 
 export function ReviewsModeration({ reviews }: { reviews: AdminReview[] }) {
   const router = useRouter();
