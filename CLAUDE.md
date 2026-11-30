@@ -5,12 +5,19 @@ Stack: Next.js 16 (App Router, TS strict) · Supabase (Postgres/Auth/Storage/RLS
 behind `PaymentProvider` · Resend · Tailwind v4 · Zod · Vitest + Playwright.
 
 ## Read order
-1. This file + [PROGRESS.md](PROGRESS.md) — always.
+1. This file + [TASK_BACKLOG.md](TASK_BACKLOG.md) + [PROGRESS.md](PROGRESS.md) — always; read the backlog before handling any task.
 2. [docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md) — the active plan (AUD-xx; findings in [docs/AUDIT_2026-11-27.md](docs/AUDIT_2026-11-27.md));
    [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN.md) for NEXT-/CUST- tasks. Read only the row for your task ID.
 3. [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md) — only when you need to find where things live.
 4. [ARCHITECTURE.md](ARCHITECTURE.md) — design/data model rationale; [README.md](README.md) — setup/env.
 Older plans (customer, admin) are complete; open only for history of a specific task.
+
+## Task backlog & sequential execution
+[TASK_BACKLOG.md](TASK_BACKLOG.md) is the single source of truth for ideas and task order. Read and follow it before
+handling any project task. A new idea/feature/bug/improvement is **planning-only**: record it as the next `WS-xxx`
+task in the pending queue, report its task ID and the updated pending count, and do **not** implement until Harsha
+explicitly approves. Only one active task at a time; update a task to DONE with its verification + PR/commit on
+completion, then present the next eligible task and wait. Never auto-start the next task.
 
 ## Workflow
 One task per conversation; follow the global rules and `~/Harsha/Project initial docs/templates/NEW_TASK_WORKFLOW.md`.
