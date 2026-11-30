@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, useTransition } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { addToCart as addToCartAction, addManyToCart as addManyToCartAction, getCartCount } from "@/lib/cart/actions";
@@ -23,8 +23,15 @@ interface CartCtx {
 const Ctx = createContext<CartCtx | null>(null);
 let seq = 0;
 
-export function CartProvider({ children, initialCount }: { children: ReactNode; initialCount: number }) {
+export function CartProvider({ children, initialCount, cartEnabled = true }: { children: ReactNode; initialCount: number; cartEnabled?: boolean }) {
   const [count, setCount] = useState(initialCount);
+  // Shown when a single-item add fails (e.g. preview/demo mode has no cart).
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
   const [isOpen, setOpen] = useState(false);
   const [flights, setFlights] = useState<Flight[]>([]);
   const [pending, startTransition] = useTransition();
@@ -34,23 +41,26 @@ export function CartProvider({ children, initialCount }: { children: ReactNode; 
   }, []);
 
   const fly = useCallback((from: Point) => {
-    if (typeof document === "undefined") return;
+    // No "added" animation when the cart can't take items (demo mode).
+    if (!cartEnabled || typeof document === "undefined") return;
     const target = document.querySelector("[data-cart-icon]")?.getBoundingClientRect();
     if (!target) return;
     const to = { x: target.left + target.width / 2, y: target.top + target.height / 2 };
     const id = ++seq;
     setFlights((f) => [...f, { id, from, to }]);
     setTimeout(() => setFlights((f) => f.filter((x) => x.id !== id)), 750);
-  }, []);
+  }, [cartEnabled]);
 
   const add = useCallback(async (variantId: string, qty = 1, opts?: { open?: boolean }) => {
     const res = await addToCartAction(variantId, qty);
     if (res.ok) {
       if (typeof res.count === "number") setCount(res.count);
       if (opts?.open ?? true) setOpen(true);
+    } else {
+      setNotice(cartEnabled ? res.error ?? "Could not add to cart" : "Preview only: the cart isn't switched on yet, so nothing was added.");
     }
     return res;
-  }, []);
+  }, [cartEnabled]);
 
   const addMany = useCallback(async (items: { variantId: string; quantity: number }[], opts?: { open?: boolean }) => {
     const res = await addManyToCartAction(items);
@@ -75,6 +85,19 @@ export function CartProvider({ children, initialCount }: { children: ReactNode; 
       }}
     >
       {children}
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-0 z-[80] flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <AnimatePresence>
+          {notice && (
+            <motion.p
+              key={notice}
+              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}
+              className="pointer-events-auto max-w-md rounded-xl bg-ink px-4 py-3 text-sm text-paper shadow-lift"
+            >
+              {notice}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
       {/* fly-to-cart dots */}
       <div className="pointer-events-none fixed inset-0 z-[70]">
         <AnimatePresence>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { adjustLoyaltyPoints } from "@/lib/admin/customer-actions";
 import { useToast } from "@/components/admin/toast";
 import type { MyLoyalty } from "@/lib/loyalty/queries";
+import { formatLkDate } from "@/lib/format/date";
 
 const KIND = { earn: "Earned", redeem: "Redeemed", adjust: "Adjustment", reverse: "Refund reversal" } as const;
 const noteLabel = (n: string | null) => (n === "restore:cancelled" ? "Restored — order cancelled" : n);
@@ -56,7 +57,7 @@ export function LoyaltyPanel({ customerId, loyalty }: { customerId: string; loya
           <tbody>
             {loyalty.history.map((r) => (
               <tr key={r.id} className="border-t border-line">
-                <td className="py-2 text-ink-soft">{new Date(r.created_at).toLocaleDateString()}</td>
+                <td className="py-2 text-ink-soft">{formatLkDate(r.created_at)}</td>
                 <td>{KIND[r.kind]}</td>
                 <td className="text-ink-soft">{[r.order_number, noteLabel(r.note)].filter(Boolean).join(" · ") || "—"}</td>
                 <td className={`text-right tabular-nums ${r.points > 0 ? "text-green-700" : ""}`}>{r.points > 0 ? "+" : ""}{r.points}</td>

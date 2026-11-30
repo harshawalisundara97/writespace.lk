@@ -2,7 +2,7 @@
 
 > Current state only, not a diary. Per-task detail: the plan docs below + Git.
 > Pre-2026-11-19 detailed log: [docs/archive/PROGRESS_2026-11-17.md](docs/archive/PROGRESS_2026-11-17.md) (read only if needed).
-> **Last updated:** 2026-11-28 · **Branch:** `main` · **Last commit:** see `git log`
+> **Last updated:** 2026-11-30 · **Branch:** `main` · **Last commit:** see `git log`
 
 ## Status
 Storefront + admin dashboard are feature-complete and committed. Without Supabase env vars
@@ -11,7 +11,9 @@ against a **local Supabase** (config added in `c41f981`). Production Supabase, S
 and Resend keys: **not set / unknown**. `vercel.json` exists; production deploy status: **unknown — confirm**.
 
 ## Current task
+- WS-001 (interactive `/play` drag-and-drop shop, flag `NEXT_PUBLIC_PLAY_ENABLED`): **feature-complete and verified 2026-11-30**, in REVIEW; **uncommitted**. All six phases — pointer tilt + Framer drag with long-press-to-pick-up on touch, tap/keyboard fallback, 3D basket, scroll-story intro, reduced-motion, demo degradation. New: `src/app/play/`, `src/components/play/*`, `src/lib/play/*`, homepage `PlayEntry`, `tests/e2e/play.spec.ts`; `src/lib/env.ts` flag; `playwright.config.ts` passes the flag. Details: [TASK_BACKLOG.md](TASK_BACKLOG.md) WS-001.
 - RCAT-01 (demo catalogue switch `DEMO_CATALOG`, default `sample`; sample fixtures split out unchanged) verified and committed 2026-11-29. Plan: [docs/REAL_CATALOG_PREVIEW_PLAN.md](docs/REAL_CATALOG_PREVIEW_PLAN.md); RCAT-02 waits for product prices. Real product images (uncommitted): 21 in `public/images/products/`, report in `product-photos/MAPPING_REPORT.md`.
+- PREV-01 (live-preview fixes: demo add-to-cart notice, Sri Lanka times, reminder link → `/checkout`) verified locally 2026-11-29; committed on branch `fix/prev-01-live-preview` 2026-11-30 (PR pending). Real product photos: separate task, not started.
 - AUD-04 (cart cleared after order + checkout insert errors) verified on local Supabase 2026-11-28 — committed 2026-11-28.
 - AUD-03 (review re-moderation + verified flag + author name) verified on local Supabase 2026-11-28 — committed 2026-11-28.
 - AUD-02 (customer row guard + enforce blocking) verified on local Supabase 2026-11-28 — committed 2026-11-28.
@@ -82,12 +84,17 @@ Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN
 - Google sign-in: production must allow `https://writespace.lk/**` and `https://www.writespace.lk/**` as redirect URLs, or Supabase falls back to the Site URL.
 - Blocking is checked per action; an already signed-in blocked customer keeps browsing until their next guarded action. Guest quotes/checkout stay open to anyone (by design).
 - Reviews: `verified` and `author_name` are fixed at insert (a later purchase or name change doesn't update them; reviews written before `0032` were backfilled). Photo uploads abandoned before finalising stay in the bucket until the review is deleted.
-- Abandoned-cart reminder email links to `/cart`, which 404s (cart is a drawer).
+- Product images: all `public/images/*.jpg` are unrelated stock photos (seed + demo use them / Picsum); real photos task pending.
+- si/ta: homepage section labels are hard-coded English; stats band numbers are hard-coded marketing claims (unconfirmed).
 - PayHere chargebacks (-3) are only audit-logged; order status unchanged.
 - PayHere refund API has no idempotency key; a retried admin refund could double-refund at PayHere (pending `refunds` row is the only guard). Live mode needs the server IP whitelisted by PayHere support.
 - Open: Stripe LKR support / day-1 gateway (ARCHITECTURE.md §12).
 
 ## Last verification
+2026-11-30 — WS-001 (REVIEW): typecheck OK, eslint 0 errors, vitest 398/398 (17 new in `play-basket`/`play-hit-test`), Playwright e2e 7/7 (`tests/e2e/play.spec.ts`: entry, stage, tap-add, stepped-pointer drag-add, basket qty/total, reduced-motion, mobile 375px + no overflow), build OK. The e2e webServer ran with `.env.local` Supabase set → it also exercised the real-cart mirror + the Checkout path. Demo browser (:3005): tap-add, basket subtotal (5 items = LKR 9,450), decrement/remove, "preview, not saved", mobile zero overflow. Not hardware-tested: real-device long-press feel. (`npx playwright install chromium` was run locally.)
+2026-11-29 — PREV-01: typecheck, vitest 374/374 (3 new in `lk-date.test.ts`), build OK, eslint clean on changed files.
+Local demo (:3001): PDP "Add to cart" shows the preview notice, no "Added" state; admin order + /track show the same time.
+
 2026-11-28 — AUD-04 on local Supabase (`0033` applied): browser (:3003) as `aud01cust` — COD pickup order → cart empty
 (DB + drawer); paid path via signed PayHere notify to the local webhook (fake local merchant creds) → order `paid`, cart
 empty; abandoned-cart cron skips the emptied cart. typecheck, vitest 371/371 (7 new in `checkout-cart-clear.test.ts`),

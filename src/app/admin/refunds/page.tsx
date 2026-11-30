@@ -2,10 +2,11 @@ import Link from "next/link";
 import { getAdminRefunds } from "@/lib/admin/queries";
 import { PageHeader, StatCard, Badge, EmptyState } from "@/components/admin/ui";
 import { formatMoney } from "@/lib/pricing/money";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 export const dynamic = "force-dynamic";
 
-const fmt = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+const fmt = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: LK_TIME_ZONE }).format(new Date(iso));
 
 function statusTone(status: string): "success" | "warning" | "danger" | "neutral" {
   if (status === "succeeded") return "success";

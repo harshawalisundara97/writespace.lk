@@ -3,6 +3,7 @@ import { getAdminInventory } from "@/lib/admin/inventory";
 import { getStockAlertDemand } from "@/lib/stock-alerts/queries";
 import { InventoryTable } from "@/components/admin/inventory-table";
 import { PageHeader, Card } from "@/components/admin/ui";
+import { formatLkDate } from "@/lib/format/date";
 
 export default async function AdminInventoryPage() {
   const [rows, demand] = await Promise.all([getAdminInventory(), getStockAlertDemand()]);
@@ -23,7 +24,7 @@ export default async function AdminInventoryPage() {
                     <td className="py-2 pr-4 text-ink-soft">{d.sku}</td>
                     <td className="py-2 pr-4 text-right font-semibold tabular-nums">{d.waiting}</td>
                     <td className="py-2 pr-4 text-right tabular-nums">{d.available}</td>
-                    <td className="py-2 text-ink-soft">{new Date(d.oldest).toLocaleDateString("en-GB")}</td>
+                    <td className="py-2 text-ink-soft">{formatLkDate(d.oldest)}</td>
                   </tr>
                 ))}
               </tbody>

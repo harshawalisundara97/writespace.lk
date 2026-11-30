@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { finalizeReviewPhotos, submitReview, toggleHelpfulVote } from "@/lib/reviews/actions";
 import { MAX_REVIEW_PHOTOS, REVIEW_MEDIA_BUCKET, REVIEW_PHOTO_TYPES, validateReviewPhotos } from "@/lib/reviews/media";
 import { sortReviews, summarize, type ReviewSort, type ReviewView } from "@/lib/reviews/types";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 type Picked = { file: File; preview: string };
 
@@ -190,7 +191,7 @@ export function ReviewsSection({ productId, slug, reviews }: { productId: string
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
                     {r.author}
                     {r.verified && <span className="inline-flex items-center gap-0.5 text-mint"><BadgeCheck className="h-3.5 w-3.5" /> Verified buyer</span>}
-                    · {new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(r.created_at))}
+                    · {new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: LK_TIME_ZONE }).format(new Date(r.created_at))}
                   </p>
                   {r.body && <p className="mt-2 text-sm text-ink-soft">{r.body}</p>}
                   {r.photos.length > 0 && (

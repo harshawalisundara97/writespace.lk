@@ -2,12 +2,13 @@
 
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { EmptyState } from "@/components/admin/ui";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 export interface AuditRow {
   id: string; action: string; entity: string; entity_id: string | null; after: unknown; created_at: string;
 }
 
-const fmt = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const fmt = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: LK_TIME_ZONE }).format(new Date(iso));
 
 export function AuditTable({ rows }: { rows: AuditRow[] }) {
   const columns: Column<AuditRow>[] = [

@@ -8,11 +8,12 @@ import { Badge, EmptyState } from "@/components/admin/ui";
 import { useToast } from "@/components/admin/toast";
 import { deleteSynonym, dismissSearchMiss, saveSynonym } from "@/lib/admin/search-actions";
 import type { SearchMiss } from "@/lib/admin/search-queries";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 type Synonym = { id: string; term: string; alternatives: string[] };
 type Draft = { id?: string; term: string; alternatives: string };
 
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-LK", { day: "numeric", month: "short" });
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-LK", { day: "numeric", month: "short", timeZone: LK_TIME_ZONE });
 
 export function SearchInsights({ misses, synonyms }: { misses: SearchMiss[]; synonyms: Synonym[] }) {
   const router = useRouter();

@@ -1,9 +1,10 @@
 import { CheckCircle2, Package, Truck, CreditCard, RotateCcw, FileText, Circle } from "lucide-react";
 import type { ReactNode } from "react";
+import { LK_TIME_ZONE } from "@/lib/format/date";
 
 export interface ActivityItem { id: string; action: string; after: unknown; created_at: string }
 
-const fmt = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const fmt = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: LK_TIME_ZONE }).format(new Date(iso));
 
 function describe(a: ActivityItem): { label: string; icon: ReactNode } {
   const status = (a.after as { status?: string } | null)?.status;
