@@ -5,16 +5,16 @@ import { motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Banner } from "@/lib/types";
-import { demoImage } from "@/lib/catalog/demo-image";
 
 // Promotional ad section for the homepage. Driven by banners with the "home_ad"
 // placement (managed in admin → Banners & ads). The first ad renders as a large
 // feature; any further ads render as a compact 2-up row beneath it. Banners
-// without an image_url fall back to a stable on-theme demo photo.
+// without an image_url show a plain brand-colour panel, never a stand-in photo.
+const adBackground = (url: string | null) => (url ? { backgroundImage: `url(${url})` } : undefined);
+
 export function HomeAd({ banners }: { banners: Banner[] }) {
   if (!banners.length) return null;
   const [feature, ...rest] = banners;
-  const featureImg = feature.image_url ?? demoImage(`ad-${feature.id}`, 0, 1200);
 
   return (
     <section className="ws-container mt-16">
@@ -27,8 +27,8 @@ export function HomeAd({ banners }: { banners: Banner[] }) {
         className="group relative overflow-hidden rounded-2xl border border-line"
       >
         <div
-          className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-          style={{ backgroundImage: `url(${featureImg})` }}
+          className="absolute inset-0 bg-brand bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+          style={adBackground(feature.image_url)}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/45 to-transparent" />
         <div className="relative flex min-h-[260px] flex-col justify-center gap-4 p-8 sm:min-h-[320px] sm:p-14">
@@ -50,7 +50,6 @@ export function HomeAd({ banners }: { banners: Banner[] }) {
       {rest.length > 0 && (
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           {rest.map((b, i) => {
-            const img = b.image_url ?? demoImage(`ad-${b.id}`, 0, 900);
             return (
               <motion.div
                 key={b.id}
@@ -62,8 +61,8 @@ export function HomeAd({ banners }: { banners: Banner[] }) {
                 <Link href={b.link_url ?? "/products"} className="group block">
                   <div className="relative overflow-hidden rounded-2xl border border-line">
                     <div
-                      className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                      style={{ backgroundImage: `url(${img})` }}
+                      className="absolute inset-0 bg-brand bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                      style={adBackground(b.image_url)}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-ink/75 to-ink/10" />
                     <div className="relative flex min-h-[180px] flex-col justify-end gap-2 p-6">

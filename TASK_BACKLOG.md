@@ -90,8 +90,8 @@ Do not mark a task `IN PROGRESS` merely because it has been discussed.
 
 **Total task IDs created:** 6  
 **Pending tasks:** 5  
-**Current active task:** None  
-**Next task:** WS-003 — Truthful shop: photos, claims and policies (PLANNED; next in line, because WS-002 still waits for client-supplied calculator data. Its owner decisions are all answered. Not to start until Harsha approves the start)
+**Current active task:** WS-003 — Truthful shop: photos, claims and policies (REVIEW — built, checked and pushed; no PR yet)  
+**Next task:** WS-004 — Safe product, price and stock saving (PLANNED; not to start until WS-003 is closed and Harsha approves the start)
 
 > Add new tasks below in sequential order: `WS-001`, `WS-002`, `WS-003`, etc. Never reuse an ID, including for cancelled tasks.
 
@@ -160,7 +160,7 @@ Expand the catalogue to include calculators — scientific, standard, and other 
 
 ### WS-003 — Truthful shop: photos, claims and policies
 
-- **Status:** PLANNED
+- **Status:** REVIEW (started with Harsha's approval and built 2026-12-23; committed on branch `claude/dreamy-curie-erph8v`, awaiting Harsha's review)
 - **Priority:** Critical
 - **Created:** 2026-12-22
 - **Target:** Before opening with cash on delivery (step 1 of 4).
@@ -223,17 +223,17 @@ Replace the random photos with a neutral "photo coming soon" tile. Remove or cor
 6. Add tests for the pack display, the photo fallback and the preview label, then check each page in demo and database mode.
 
 #### Acceptance criteria
-- [ ] No page loads a picture from the random photo site.
-- [ ] The four home page figures and three named reviews are gone, and nothing invented replaces them.
-- [ ] No other unsupported figure, review or offer remains. Sample prices and offers may appear only on the labelled preview site.
-- [ ] Delivery times are the same on the product, checkout, delivery, FAQ and about pages.
-- [ ] The product, returns and FAQ pages all say 14 days.
-- [ ] No page promises card payment while the shop is cash only.
-- [ ] The returns page explains bank-transfer refunds for cash orders, within 5–7 working days.
-- [ ] The preview label, and no sample reviews or contact details, appear in demo mode. With a real database the label is absent and real contact details and reviews show as normal.
-- [ ] The pack price shown equals the cart total for the same items.
-- [ ] Demo mode still renders, and pages work at 375 px.
-- [ ] Relevant tests and validation pass.
+- [x] No page loads a picture from the random photo site.
+- [x] The four home page figures and three named reviews are gone, and nothing invented replaces them.
+- [x] No other unsupported figure, review or offer remains. Sample prices and offers may appear only on the labelled preview site.
+- [x] Delivery times are the same on the product, checkout, delivery, FAQ and about pages.
+- [x] The product, returns and FAQ pages all say 14 days.
+- [ ] No page promises card payment while the shop is cash only. (Done for the FAQ, returns and terms pages. Checkout still offers "Pay online — Card or other online payment" until WS-005 adds the switch.)
+- [x] The returns page explains bank-transfer refunds for cash orders, within 5–7 working days.
+- [x] The preview label, and no sample reviews or contact details, appear in demo mode. With a real database the label is absent and real contact details and reviews show as normal.
+- [x] The pack price shown equals the cart total for the same items.
+- [x] Demo mode still renders, and pages work at 375 px.
+- [x] Relevant tests and validation pass.
 
 #### Risks / notes
 - **Decided by Harsha (2026-12-22):** the return period is 14 days. The separate 7-day limit for reporting damaged, faulty or wrong items is a different rule and stays as it is.
@@ -246,10 +246,11 @@ Replace the random photos with a neutral "photo coming soon" tile. Remove or cor
 - The home page will have fewer sections until real reviews exist.
 
 #### Completion record
-- **Completed:** —
-- **PR / commit:** —
-- **Verification:** —
-- **Follow-up tasks:** —
+- **Completed:** — (built 2026-12-23; in review)
+- **PR / commit:** Branch `claude/dreamy-curie-erph8v`; no PR yet. Builds on PR #6 (merge that first).
+- **Verification:** typecheck OK; vitest 406/406 (8 new, `tests/unit/truthful-shop.test.ts`); eslint 12 errors, the same 12 as before; production build OK. Playwright in demo mode: 14 passed, 1 skipped, 1 failed (5 new in `tests/e2e/truthful-shop.spec.ts`, incl. 12 pages at 375 px). The failure is old: `storefront.spec.ts` "add to cart opens the drawer" expects quick-add to open the drawer, but the card passes `open: false`. Database mode was checked against a local stand-in for the Supabase API, **not a real Supabase**: label absent, real contact details and review shown, Grade 1–3 pack LKR 5,090 on the page and in the cart.
+- **Also changed:** pack totals include bulk price tiers, as the cart does; the sale price on product cards wraps, which fixed a 24–27 px sideways scroll at 375 px on the home and products pages.
+- **Follow-up tasks:** none created. For Harsha to decide: express delivery promises "1–2 working days" everywhere, which the delivery page does not mention; the delivery page counts the 7-day damage limit from dispatch, the returns page from delivery; the refund email says 5–10 business days to appear on a statement; the privacy page still mentions a payment provider (WS-005 set-up list has the privacy review).
 
 ### WS-004 — Safe product, price and stock saving
 

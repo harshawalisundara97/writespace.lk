@@ -38,8 +38,14 @@ export interface CatalogFilters {
   pageSize?: number;
 }
 
+// The public preview (demo mode) shows no sample contact details (WS-003). The
+// admin settings screen reads demoSettings directly and keeps its sample values.
+const NO_CONTACT = {
+  support_email: null, support_phone: null, whatsapp: null, address: null, instagram_url: null, facebook_url: null,
+} as Record<"support_email" | "support_phone" | "whatsapp" | "address" | "instagram_url" | "facebook_url", string | null>;
+
 export async function getStoreSettings() {
-  if (!hasSupabase()) return demoSettings;
+  if (!hasSupabase()) return { ...demoSettings, ...NO_CONTACT };
   const supabase = await createClient();
   const { data } = await supabase.from("store_settings").select("*").eq("id", 1).single();
   return {

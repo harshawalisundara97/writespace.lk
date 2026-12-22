@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/i18n/seo-server";
 import { ContentPage, ContentSection, ContentList } from "@/components/store/content-page";
+import { DELIVERY_TIMES } from "@/lib/checkout/delivery";
 
 const META: Metadata = {
   title: "Shipping policy",
@@ -16,7 +17,7 @@ export default function ShippingPage() {
     <ContentPage
       title="Shipping policy"
       intro="How and when we deliver your stationery across Sri Lanka."
-      updated="12 November 2026"
+      updated="23 December 2026"
     >
       <ContentSection heading="Where we deliver">
         <p>
@@ -27,11 +28,9 @@ export default function ShippingPage() {
 
       <ContentSection heading="Delivery timeframes">
         <ContentList
-          items={[
-            <><strong>Colombo & suburbs:</strong> 1–2 working days.</>,
-            <><strong>Other major towns:</strong> 2–4 working days.</>,
-            <><strong>Remote areas:</strong> 3–6 working days.</>,
-          ]}
+          items={DELIVERY_TIMES.map((d) => (
+            <><strong>{d.area}:</strong> {d.time}.</>
+          ))}
         />
         <p>
           Timeframes are estimates from the point of dispatch and exclude Sundays and public
@@ -50,7 +49,8 @@ export default function ShippingPage() {
 
       <ContentSection heading="Delivery charges">
         <p>
-          Delivery is charged at checkout based on your location and order weight. Qualifying orders
+          Standard delivery is one flat fee. It does not depend on your location or the weight of your
+          order, and it is shown at checkout before you place the order. Qualifying orders
           may receive free delivery — any active free-shipping offer is shown on the{" "}
           <a href="/promotions">promotions</a> page and applied automatically in the cart.
         </p>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/i18n/seo-server";
 import { ContentPage, ContentSection } from "@/components/store/content-page";
+import { DELIVERY_TIMES_SUMMARY } from "@/lib/checkout/delivery";
 
 const META: Metadata = {
   title: "FAQ",
@@ -32,7 +33,7 @@ export default function FaqPage() {
     <ContentPage
       title="Frequently asked questions"
       intro="Quick answers about our stationery, ordering, delivery and more. Can't find what you need? Head to our contact page."
-      updated="12 November 2026"
+      updated="23 December 2026"
     >
       <ContentSection heading="Orders & payment">
         <FaqList
@@ -49,7 +50,7 @@ export default function FaqPage() {
             },
             {
               q: "What payment methods do you accept?",
-              a: "We accept major credit and debit cards through our secure checkout. All prices are shown in Sri Lankan Rupees (LKR).",
+              a: "Cash on delivery: you pay the courier in cash when your order arrives. Any cash on delivery fee, order limit or district limit is shown at checkout before you place the order. All prices are in Sri Lankan Rupees (LKR).",
             },
             {
               q: "Can I change or cancel my order after placing it?",
@@ -111,14 +112,14 @@ export default function FaqPage() {
           items={[
             {
               q: "Where do you deliver?",
-              a: "We deliver island-wide across Sri Lanka. Delivery times and charges depend on your location and are shown at checkout.",
+              a: "We deliver island-wide across Sri Lanka. Standard delivery is one flat fee, whatever your location, and is shown at checkout. Delivery times depend on where you are.",
             },
             {
               q: "How long does delivery take?",
               a: (
                 <>
-                  Most orders arrive within a few working days. See our{" "}
-                  <a href="/shipping">shipping page</a> for current timeframes and charges.
+                  Standard delivery takes {DELIVERY_TIMES_SUMMARY}, counted from dispatch. See our{" "}
+                  <a href="/shipping">shipping page</a> for details.
                 </>
               ),
             },
@@ -162,8 +163,8 @@ export default function FaqPage() {
               q: "How can I get in touch?",
               a: (
                 <>
-                  Use our <a href="/contact">contact page</a> to send an enquiry, or reach us by
-                  email, phone or WhatsApp using the details in the footer.
+                  Use our <a href="/contact">contact page</a> to send an enquiry. Any other ways
+                  to reach us are listed there too.
                 </>
               ),
             },

@@ -16,7 +16,7 @@ export default function TermsPage() {
     <ContentPage
       title="Terms of service"
       intro="The terms and conditions for using WriteSpace.lk and placing orders."
-      updated="12 November 2026"
+      updated="23 December 2026"
     >
       <ContentSection heading="Acceptance of terms">
         <p>
@@ -44,8 +44,9 @@ export default function TermsPage() {
 
       <ContentSection heading="Payment">
         <p>
-          Payment is taken securely through our payment provider at checkout. You confirm that you are
-          authorised to use the payment method provided.
+          Orders are paid in cash on delivery, or in cash at collection where store pickup is offered.
+          The full amount, including any cash on delivery fee, is shown at checkout before you place
+          the order.
         </p>
       </ContentSection>
 
@@ -89,7 +90,7 @@ export default function TermsPage() {
 
       <ContentSection heading="Contact">
         <p>
-          Questions about these terms? Contact us using the details in the site footer. See also our{" "}
+          Questions about these terms? Contact us through our <a href="/contact">contact page</a>. See also our{" "}
           <a href="/privacy">privacy policy</a>.
         </p>
       </ContentSection>

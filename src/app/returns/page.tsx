@@ -16,7 +16,7 @@ export default function ReturnsPage() {
     <ContentPage
       title="Returns & refunds"
       intro="Not quite right? Here's how returns, exchanges and refunds work."
-      updated="12 November 2026"
+      updated="23 December 2026"
     >
       <ContentSection heading="Our promise">
         <p>
@@ -57,9 +57,10 @@ export default function ReturnsPage() {
 
       <ContentSection heading="Refunds">
         <p>
-          Once we receive and inspect your return, we&apos;ll process your refund to the original
-          payment method within <strong>5–7 working days</strong>. Your bank or card provider may take
-          additional time to reflect the amount. Original delivery charges are non-refundable except
+          Once we receive and inspect your return, we&apos;ll refund you within{" "}
+          <strong>5–7 working days</strong>. Cash orders are refunded by bank transfer: our support
+          team will contact you for your bank details, so please don&apos;t send them through the
+          website. Original delivery charges are non-refundable except
           where the item was faulty, damaged or incorrect.
         </p>
       </ContentSection>

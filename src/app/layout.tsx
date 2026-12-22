@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={LOCALE_TAGS[locale]} className={`${sans.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <CartProvider initialCount={count} cartEnabled={hasSupabase()}>
-          <Chrome categories={categories} info={settings} wishlist={wishlist} signedIn={!!user} locale={locale} messages={messagesFor(locale)}>{children}</Chrome>
+          <Chrome categories={categories} info={settings} wishlist={wishlist} signedIn={!!user} preview={!hasSupabase()} locale={locale} messages={messagesFor(locale)}>{children}</Chrome>
         </CartProvider>
       </body>
     </html>

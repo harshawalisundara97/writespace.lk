@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useI18n } from "@/components/i18n/i18n-provider";
 import { BundleAdd } from "@/components/store/bundle-add";
-import { demoImage } from "@/lib/catalog/demo-image";
+import { PhotoPlaceholder } from "@/components/store/photo-placeholder";
 import { formatMoney } from "@/lib/pricing/money";
 import { cn } from "@/lib/utils";
 
@@ -58,10 +58,12 @@ export function FrequentlyBoughtTogether({
                       aria-label={it.name}
                     />
                     <div
-                      className="h-16 w-16 shrink-0 rounded-lg border border-line bg-paper-2 bg-cover bg-center sm:h-auto sm:w-full sm:aspect-square"
-                      style={{ backgroundImage: `url(${it.imageUrl ?? demoImage(it.productId)})` }}
-                      role="img" aria-label={it.name}
-                    />
+                      className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-line bg-paper-2 bg-cover bg-center sm:h-auto sm:w-full sm:aspect-square"
+                      style={it.imageUrl ? { backgroundImage: `url(${it.imageUrl})` } : undefined}
+                      role="img" aria-label={it.imageUrl ? it.name : `${it.name} — photo coming soon`}
+                    >
+                      {!it.imageUrl && <PhotoPlaceholder compact />}
+                    </div>
                   </div>
                   <div className="min-w-0 flex-1">
                     {isCurrent && <p className="text-xs font-medium uppercase tracking-wide text-accent">{t("fbt.thisItem")}</p>}

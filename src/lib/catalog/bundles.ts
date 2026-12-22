@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabase } from "@/lib/env";
 import type { BundleWithItems, BundleItem, ProductVariant } from "@/lib/types";
+import { normalizeTiers, tierUnitPrice } from "@/lib/catalog/pricing-tiers";
 import { demoBundles, demoBundleBySlug } from "@/lib/demo/data";
 
 // Nested select: bundle + its items joined to the full product (+ variants +
@@ -9,7 +10,7 @@ import { demoBundles, demoBundleBySlug } from "@/lib/demo/data";
 export const BUNDLE_SELECT =
   "id,name,slug,description,age_group,grade_label,image_url,bundle_price_minor,is_featured,position,status,created_at," +
   "bundle_items(quantity,position," +
-  "product:products(id,category_id,name,slug,description,brand,age_group,status,images,seo_title,seo_description,specs,created_at," +
+  "product:products(id,category_id,name,slug,description,brand,age_group,status,images,seo_title,seo_description,specs,price_tiers,created_at," +
   "product_variants(id,product_id,sku,name,options,price_minor,compare_at_minor,currency,position,is_active," +
   "inventory(variant_id,on_hand,reserved,low_stock_threshold)))," +
   "variant:product_variants(id,product_id,sku,name,options,price_minor,compare_at_minor,currency,position,is_active))";
@@ -62,22 +63,25 @@ export function itemVariant(item: BundleItem): ProductVariant | null {
   return item.variant ?? item.product.product_variants?.[0] ?? null;
 }
 
-export interface BundlePricing {
-  itemsTotalMinor: number;  // sum of item variant prices × qty (undiscounted)
-  priceMinor: number;       // curated price, else itemsTotal
-  savingsMinor: number;     // itemsTotal − price, never negative
-  currency: string;
+/** What the cart charges per unit for a pack item, including any bulk price tier. */
+export function itemUnitMinor(item: BundleItem): number {
+  const v = itemVariant(item);
+  return v ? tierUnitPrice(v.price_minor, item.quantity, normalizeTiers(item.product.price_tiers)) : 0;
 }
 
-export function bundlePricing(bundle: BundleWithItems): BundlePricing {
-  let itemsTotalMinor = 0;
+/**
+ * Pack total = the sum of its items at cart prices. The curated
+ * `bundle_price_minor` is deliberately not shown to shoppers: the cart does not
+ * charge it yet (WS-003; real pack pricing is a separate task).
+ */
+export function bundleTotal(bundle: BundleWithItems): { totalMinor: number; currency: string } {
+  let totalMinor = 0;
   let currency = "LKR";
   for (const item of bundle.items) {
     const v = itemVariant(item);
     if (!v) continue;
-    itemsTotalMinor += v.price_minor * item.quantity;
+    totalMinor += itemUnitMinor(item) * item.quantity;
     currency = v.currency ?? currency;
   }
-  const priceMinor = bundle.bundle_price_minor ?? itemsTotalMinor;
-  return { itemsTotalMinor, priceMinor, savingsMinor: Math.max(0, itemsTotalMinor - priceMinor), currency };
+  return { totalMinor, currency };
 }

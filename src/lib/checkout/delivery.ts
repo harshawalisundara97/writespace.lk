@@ -21,8 +21,19 @@ export const EXPRESS_SURCHARGE_MINOR = 40000;
 
 export const DEFAULT_DELIVERY_METHOD: DeliveryMethodId = "standard";
 
+/** Standard delivery times, in working days. Every page takes them from here (WS-003). */
+export const DELIVERY_TIMES = [
+  { area: "Colombo & suburbs", time: "1–2 working days" },
+  { area: "Other major towns", time: "2–4 working days" },
+  { area: "Remote areas", time: "3–6 working days" },
+] as const;
+
+/** The same times as one sentence fragment. */
+export const DELIVERY_TIMES_SUMMARY =
+  "1–2 working days in Colombo and suburbs, 2–4 in other major towns, 3–6 in remote areas";
+
 export const DELIVERY_METHODS: DeliveryMethod[] = [
-  { id: "standard", label: "Standard delivery", description: "Delivered in 2–4 working days", needsAddress: true },
+  { id: "standard", label: "Standard delivery", description: DELIVERY_TIMES_SUMMARY, needsAddress: true },
   { id: "express", label: "Express delivery", description: "Delivered in 1–2 working days", needsAddress: true },
   { id: "pickup", label: "Store pickup", description: "Collect from our store — we'll email you when it's ready", needsAddress: false },
 ];

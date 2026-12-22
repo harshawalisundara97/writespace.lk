@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/cart/cart-provider";
 import { formatMoney } from "@/lib/pricing/money";
 import { cn } from "@/lib/utils";
+import { DELIVERY_TIMES } from "@/lib/checkout/delivery";
 import type { ProductVariant, Inventory, PriceTier } from "@/lib/types";
 import { tierForQty, tierUnitPrice, tierRows, hasTiers } from "@/lib/catalog/pricing-tiers";
 
@@ -23,13 +24,6 @@ function colorOf(v: V): string | null {
   const hay = `${v.name ?? ""} ${Object.values(v.options ?? {}).join(" ")}`.toLowerCase();
   for (const key of Object.keys(COLOR_HEX)) if (hay.includes(key)) return COLOR_HEX[key];
   return null;
-}
-
-function deliveryWindow(): string {
-  const fmt = (d: Date) => d.toLocaleDateString("en-LK", { weekday: "short", day: "numeric", month: "short" });
-  const a = new Date(Date.now() + 2 * 86400_000);
-  const b = new Date(Date.now() + 4 * 86400_000);
-  return `${fmt(a)} – ${fmt(b)}`;
 }
 
 export function PdpBuy({ variants, currency, tiers = [] }: { variants: V[]; currency: string; tiers?: PriceTier[] }) {
@@ -139,14 +133,24 @@ export function PdpBuy({ variants, currency, tiers = [] }: { variants: V[]; curr
         </Button>
       </div>
 
-      <div className="flex items-center gap-2 rounded-xl bg-paper-2 px-4 py-3 text-sm">
-        <Truck className="h-4 w-4 text-brand" />
-        <span>Get it <strong>{deliveryWindow()}</strong> to Colombo</span>
+      <div className="flex items-start gap-3 rounded-xl bg-paper-2 px-4 py-3 text-sm">
+        <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">Standard delivery</p>
+          <dl className="mt-1 space-y-0.5 text-ink-soft">
+            {DELIVERY_TIMES.map((d) => (
+              <div key={d.area} className="flex flex-wrap justify-between gap-x-3">
+                <dt>{d.area}</dt>
+                <dd className="font-medium text-ink">{d.time}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
 
       <ul className="grid grid-cols-3 gap-2 pt-1 text-center text-xs text-ink-soft">
         <li className="flex flex-col items-center gap-1"><ShieldCheck className="h-5 w-5 text-mint" /> Secure checkout</li>
-        <li className="flex flex-col items-center gap-1"><RefreshCw className="h-5 w-5 text-mint" /> 7-day returns</li>
+        <li className="flex flex-col items-center gap-1"><RefreshCw className="h-5 w-5 text-mint" /> 14-day returns</li>
         <li className="flex flex-col items-center gap-1"><Truck className="h-5 w-5 text-mint" /> Island-wide delivery</li>
       </ul>
     </div>

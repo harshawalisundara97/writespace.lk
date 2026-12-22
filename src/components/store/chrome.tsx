@@ -14,7 +14,7 @@ import type { MessageKey } from "@/lib/i18n/dictionaries";
 
 // Storefront chrome (header/footer/cart). Hidden on admin where a dedicated
 // dashboard shell takes over.
-export function Chrome({ categories, info, wishlist, signedIn, locale, messages, children }: { categories: Category[]; info?: FooterInfo; wishlist?: WishlistItem[]; signedIn?: boolean; locale: Locale; messages: Record<MessageKey, string>; children: ReactNode }) {
+export function Chrome({ categories, info, wishlist, signedIn, preview = false, locale, messages, children }: { categories: Category[]; info?: FooterInfo; wishlist?: WishlistItem[]; signedIn?: boolean; preview?: boolean; locale: Locale; messages: Record<MessageKey, string>; children: ReactNode }) {
   const pathname = usePathname();
   const bare = pathname.startsWith("/admin");
   if (bare) return <>{children}</>;
@@ -22,6 +22,11 @@ export function Chrome({ categories, info, wishlist, signedIn, locale, messages,
     <I18nProvider locale={locale} messages={messages}>
     <WishlistProvider serverItems={wishlist} persist={signedIn}>
     <QuickViewProvider>
+      {preview && (
+        <p role="note" data-preview-label className="bg-ink px-4 py-2 text-center text-sm font-medium text-paper">
+          Preview — sample products and prices
+        </p>
+      )}
       <Header categories={categories} />
       <main className="flex-1">{children}</main>
       <SiteFooter info={info} />
