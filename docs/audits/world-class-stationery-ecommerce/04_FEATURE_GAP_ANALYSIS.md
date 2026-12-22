@@ -16,7 +16,7 @@ This report compares what WriteSpace has with what the best stores do, and says 
 | Category | Position | Biggest gap |
 |---|---|---|
 | A Storefront and UX | Behind | Invented claims, weak mobile cards |
-| B Product discovery | Behind | No page 2; filters give wrong results |
+| B Product discovery | Behind | No link to page 2; filters give wrong results |
 | C Product experience | Behind | Placeholder photos; flat variant list |
 | D Shopping experience | Level, once fixed | Pack price and promotions |
 | E Stationery-specific | **Ahead in concept** | Local-language lists; list hub |

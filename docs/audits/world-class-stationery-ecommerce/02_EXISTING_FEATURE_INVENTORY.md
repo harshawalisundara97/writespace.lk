@@ -59,7 +59,7 @@ Other reports refer to these IDs. Technical defects (`T..`) are in [07_TECHNICAL
 | F17 | Filters (category, price, colour, age, brand, paper specs, stock) | Partial | `/products` | `src/components/store/catalog-filters.tsx`, `src/lib/catalog/queries.ts:204-270` | Price, stock, colour and spec filters run after the page is cut to 24 items (T03) |
 | F18 | Sorting | Partial | `/products` | `src/lib/catalog/queries.ts:257` | Price sort only sorts the 24 loaded items; no best-seller or rating sort |
 | F19 | Recently viewed | Full | `/`, product pages | `src/lib/catalog/recently-viewed.ts`, `src/components/store/recently-viewed.tsx` | Per browser only |
-| F20 | Related products | Full | `/products/[slug]` | `src/lib/catalog/queries.ts:159` | Same category only |
+| F20 | Related products | Full | `/products/[slug]` | `src/lib/catalog/queries.ts:160` | Same category only |
 | F21 | Frequently bought together | Full | `/products/[slug]` | `src/lib/catalog/frequently-bought.ts`, `supabase/migrations/0025_frequently_bought.sql` | Needs order history before it is useful |
 | F22 | Collections | Partial | none for shoppers | `src/components/admin/categories-manager.tsx` | Create and edit only: no product assignment and no collection page |
 
@@ -117,7 +117,7 @@ Other reports refer to these IDs. Technical defects (`T..`) are in [07_TECHNICAL
 | ID | Feature | Status | Route | Source | Missing or incomplete |
 |---|---|---|---|---|---|
 | F52 | Email and password accounts | Full | `/login`, `/register` | `src/components/auth/auth-form.tsx`, `src/lib/auth/actions.ts` | Unsafe redirect after sign-in (T15) |
-| F53 | Password reset | Partial | `/forgot-password` | `src/lib/auth/actions.ts:51` | The email link leads back to sign-in; there is no page to set a new password (T08) |
+| F53 | Password reset | Partial | `/forgot-password` | `src/lib/auth/actions.ts:57` | The email link leads back to sign-in; there is no page to set a new password (T08) |
 | F54 | Google sign-in | Unverified | `/login` | `src/lib/auth/oauth.ts`, `src/app/auth/callback/route.ts` | Off unless keys are set |
 | F55 | Order history and order detail | Partial | `/account/orders`, `/account/orders/[id]` | `src/app/account/orders/[id]/page.tsx` | Omits COD fee, gift wrap, points discount and courier link |
 | F56 | Address book | Full | `/account/addresses` | `src/components/account/address-book.tsx`, `supabase/migrations/0011_addresses.sql` | No district field |

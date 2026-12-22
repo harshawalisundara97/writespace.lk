@@ -32,7 +32,7 @@ These hold up work more than code does.
 
 | Needed | Blocks | Already tracked as |
 |---|---|---|
-| Real products, prices and photos | R03 testing, R10, R25, all launch work | RCAT-02 |
+| Real products, prices and photos | R03 testing, R10, R25, all launch work | RCAT-02 (demo site only; loading the live database is not tracked) |
 | PayHere merchant account and Business App keys | R09 | NEXT-001d |
 | Production Supabase, Resend and site address | R11, R13, first real order | – |
 | Courier rate cards | R20, R39 | – |
