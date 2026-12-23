@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/i18n/seo-server";
 import { ContentPage, ContentSection, ContentList } from "@/components/store/content-page";
+import { DELIVERY_TIMES } from "@/lib/store-policy";
 
 const META: Metadata = {
   title: "Shipping policy",
@@ -16,7 +17,7 @@ export default function ShippingPage() {
     <ContentPage
       title="Shipping policy"
       intro="How and when we deliver your stationery across Sri Lanka."
-      updated="12 November 2026"
+      updated="23 December 2026"
     >
       <ContentSection heading="Where we deliver">
         <p>
@@ -27,11 +28,9 @@ export default function ShippingPage() {
 
       <ContentSection heading="Delivery timeframes">
         <ContentList
-          items={[
-            <><strong>Colombo & suburbs:</strong> 1–2 working days.</>,
-            <><strong>Other major towns:</strong> 2–4 working days.</>,
-            <><strong>Remote areas:</strong> 3–6 working days.</>,
-          ]}
+          items={DELIVERY_TIMES.map((t) => (
+            <><strong>{t.area}:</strong> {t.days} working days.</>
+          ))}
         />
         <p>
           Timeframes are estimates from the point of dispatch and exclude Sundays and public
@@ -50,8 +49,9 @@ export default function ShippingPage() {
 
       <ContentSection heading="Delivery charges">
         <p>
-          Delivery is charged at checkout based on your location and order weight. Qualifying orders
-          may receive free delivery — any active free-shipping offer is shown on the{" "}
+          Standard delivery is one flat fee, wherever you are in Sri Lanka and whatever your order
+          weighs. You see it at checkout before you order, with the price of any other delivery
+          option. Qualifying orders may receive free delivery — any active free-shipping offer is shown on the{" "}
           <a href="/promotions">promotions</a> page and applied automatically in the cart.
         </p>
       </ContentSection>
@@ -66,8 +66,11 @@ export default function ShippingPage() {
 
       <ContentSection heading="Problems with delivery">
         <p>
-          If your order has not arrived within the expected timeframe, or arrives damaged, contact
-          us within 7 days of dispatch and we will make it right. See our{" "}
+          If your order has not arrived once the expected delivery time has passed, contact us and we
+          will make it right.
+        </p>
+        <p>
+          If it arrives damaged, contact us within <strong>7 days of delivery</strong>. See our{" "}
           <a href="/returns">returns &amp; refunds policy</a> for damaged or incorrect items.
         </p>
       </ContentSection>

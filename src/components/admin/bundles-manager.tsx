@@ -221,7 +221,7 @@ export function BundlesManager({ bundles, products }: { bundles: BundleWithItems
             </div>
             {pricing && (
               <div className="mt-4 rounded-xl bg-paper-2 px-4 py-3 text-sm" aria-live="polite">
-                <div className="mb-1 text-xs font-medium uppercase tracking-wide text-ink-soft">Storefront preview</div>
+                <div className="mb-1 text-xs font-medium uppercase tracking-wide text-ink-soft">Price preview</div>
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                   <span className="font-display text-lg font-semibold">{fmt(pricing.priceMinor, pricing.currency)}</span>
                   {pricing.savingsMinor > 0 && (
@@ -232,6 +232,9 @@ export function BundlesManager({ bundles, products }: { bundles: BundleWithItems
                   )}
                   <span className="text-ink-soft">{pricing.curated ? "curated price" : "sum of items"} · {pricing.lines.reduce((s, l) => s + l.quantity, 0)} units</span>
                 </div>
+                {pricing.curated && (
+                  <p className="mt-2 text-ink-soft">The curated price is not charged yet. Shoppers see and pay the items total.</p>
+                )}
                 {pricing.priceAboveItems && (
                   <p className="mt-2 flex items-center gap-1 text-accent"><AlertTriangle className="h-4 w-4" /> Curated price is above the items total ({fmt(pricing.itemsTotalMinor, pricing.currency)}), so customers pay more than buying separately.</p>
                 )}

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { localeAlternates } from "@/lib/i18n/seo-server";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getBundleBySlug, bundlePricing, itemVariant } from "@/lib/catalog/bundles";
+import { getBundleBySlug, bundlePricing, itemUnitMinor, itemVariant } from "@/lib/catalog/bundles";
 import { formatMoney } from "@/lib/pricing/money";
 import { BundleAdd } from "@/components/store/bundle-add";
 
@@ -24,7 +24,7 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
   const bundle = await getBundleBySlug(slug);
   if (!bundle) notFound();
 
-  const { priceMinor, itemsTotalMinor, savingsMinor, currency } = bundlePricing(bundle);
+  const { itemsTotalMinor, currency } = bundlePricing(bundle);
   const addItems = bundle.items.flatMap((it) => {
     const v = itemVariant(it);
     return v ? [{ variantId: v.id, quantity: it.quantity }] : [];
@@ -56,7 +56,7 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
             {bundle.items.map((it) => {
               const v = itemVariant(it);
               const img = it.product.images?.[0];
-              const line = (v?.price_minor ?? 0) * it.quantity;
+              const unit = itemUnitMinor(it);
               return (
                 <li key={it.product.id} className="flex items-center gap-4 p-4">
                   <Link
@@ -74,8 +74,8 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
                     <p className="text-xs text-ink-soft">Qty {it.quantity}</p>
                   </div>
                   <div className="shrink-0 text-right text-sm">
-                    <p className="font-medium text-ink">{formatMoney(line, currency)}</p>
-                    {it.quantity > 1 && v && <p className="text-xs text-ink-soft">{formatMoney(v.price_minor, currency)} each</p>}
+                    <p className="font-medium text-ink">{formatMoney(unit * it.quantity, currency)}</p>
+                    {it.quantity > 1 && v && <p className="text-xs text-ink-soft">{formatMoney(unit, currency)} each</p>}
                   </div>
                 </li>
               );
@@ -86,21 +86,9 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
         {/* summary */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl border border-line bg-paper-2 p-6">
-            <div className="flex items-baseline justify-between text-sm">
-              <span className="text-ink-soft">Items total</span>
-              <span className={savingsMinor > 0 ? "text-ink-soft line-through" : "font-semibold text-ink"}>
-                {formatMoney(itemsTotalMinor, currency)}
-              </span>
-            </div>
-            {savingsMinor > 0 && (
-              <div className="mt-1 flex items-baseline justify-between text-sm font-medium text-accent">
-                <span>Bundle saving</span>
-                <span>&minus;{formatMoney(savingsMinor, currency)}</span>
-              </div>
-            )}
-            <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3">
-              <span className="font-medium text-ink">Bundle price</span>
-              <span className="font-display text-2xl font-semibold text-ink">{formatMoney(priceMinor, currency)}</span>
+            <div className="flex items-baseline justify-between">
+              <span className="font-medium text-ink">Total for all items</span>
+              <span className="font-display text-2xl font-semibold text-ink">{formatMoney(itemsTotalMinor, currency)}</span>
             </div>
             <div className="mt-5">
               <BundleAdd items={addItems} />

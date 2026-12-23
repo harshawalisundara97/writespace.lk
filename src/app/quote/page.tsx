@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 export const metadata = {
   title: "Request a bulk quote",
-  description: "Buying for an office or school? Send us your list and we'll reply with bulk prices within one working day.",
+  description: "Buying for an office or school? Send us your list and we'll reply with bulk prices, usually within one working day.",
   robots: { index: false },
 };
 
@@ -18,7 +18,7 @@ export default async function QuotePage() {
       <h1 className="font-display text-3xl font-semibold">Request a bulk quote</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
         Buying for an office, school or event? Set the quantities you need — even beyond what&apos;s in stock — and we&apos;ll reply with
-        prices within one working day. Your cart stays as it is.
+        prices, usually within one working day. Your cart stays as it is.
       </p>
       {lines.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-line p-8 text-center text-ink-soft">

@@ -99,12 +99,19 @@ export const demoSettings = {
   instagram_url: "https://instagram.com/writespace.lk",
   facebook_url: "https://facebook.com/writespace.lk",
   ...DEFAULT_DELIVERY_SETTINGS,
+  express_enabled: false, // off until a courier confirms 1–2 days island-wide (WS-003)
   ...DEFAULT_COD_SETTINGS,
   cod_enabled: true,
   ...DEFAULT_GIFT_SETTINGS,
   gift_wrap_enabled: true,
   ...DEFAULT_LOYALTY_SETTINGS,
   loyalty_enabled: true,
+};
+
+/** What shoppers see on the preview site: no made-up ways to contact the shop (WS-003). */
+export const demoStoreSettings = {
+  ...demoSettings,
+  support_email: null, support_phone: null, whatsapp: null, address: null, instagram_url: null, facebook_url: null,
 };
 
 // ---- admin demo helpers ----

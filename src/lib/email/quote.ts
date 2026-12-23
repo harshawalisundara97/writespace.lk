@@ -28,7 +28,7 @@ function itemsTable(d: QuoteRequestEmail): string {
 
 export function renderQuoteReceived(d: QuoteRequestEmail): { subject: string; html: string } {
   const body = `<p style="font-size:14px;line-height:1.6">Hi ${esc(d.contactName.split(" ")[0])}, thanks — we've received your quote request
-    <strong>${esc(d.quoteNumber)}</strong>. We'll reply with prices within one working day.</p>${itemsTable(d)}`;
+    <strong>${esc(d.quoteNumber)}</strong>. We'll reply with prices, usually within one working day.</p>${itemsTable(d)}`;
   return { subject: `Quote request ${d.quoteNumber} received`, html: shell("We're preparing your quote", body) };
 }
 

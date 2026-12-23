@@ -5,6 +5,8 @@
 // Labels / address rules are fixed in code; fees, availability and the
 // checkout copy are admin-editable store settings (TASK-ADMIN-005).
 
+import { DELIVERY_TIMES_SUMMARY } from "@/lib/store-policy";
+
 export type DeliveryMethodId = "standard" | "express" | "pickup";
 
 export interface DeliveryMethod {
@@ -22,7 +24,7 @@ export const EXPRESS_SURCHARGE_MINOR = 40000;
 export const DEFAULT_DELIVERY_METHOD: DeliveryMethodId = "standard";
 
 export const DELIVERY_METHODS: DeliveryMethod[] = [
-  { id: "standard", label: "Standard delivery", description: "Delivered in 2–4 working days", needsAddress: true },
+  { id: "standard", label: "Standard delivery", description: DELIVERY_TIMES_SUMMARY, needsAddress: true },
   { id: "express", label: "Express delivery", description: "Delivered in 1–2 working days", needsAddress: true },
   { id: "pickup", label: "Store pickup", description: "Collect from our store — we'll email you when it's ready", needsAddress: false },
 ];

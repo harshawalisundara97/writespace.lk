@@ -11,7 +11,7 @@ import { toDeliverySettings } from "@/lib/checkout/delivery";
 import { variantColorName, COLOR_HEX } from "@/lib/catalog/variant-color";
 import {
   demoCategories, demoCollections, demoProducts, demoBanners, demoPromotions,
-  demoSettings, demoCollectionProducts,
+  demoStoreSettings, demoCollectionProducts,
 } from "@/lib/demo/data";
 import { SPEC_FIELDS, specFilterLabel, type SpecKey, type ProductSpecs } from "@/lib/catalog/specs";
 import { expandQuery, rankProducts, toWebsearch } from "@/lib/search/expand";
@@ -39,7 +39,7 @@ export interface CatalogFilters {
 }
 
 export async function getStoreSettings() {
-  if (!hasSupabase()) return demoSettings;
+  if (!hasSupabase()) return demoStoreSettings;
   const supabase = await createClient();
   const { data } = await supabase.from("store_settings").select("*").eq("id", 1).single();
   return {

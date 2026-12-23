@@ -27,7 +27,8 @@ export interface PromoResult {
   applied: AppliedPromo[];
 }
 
-function isLive(p: Promotion, now: Date): boolean {
+/** Switched on, started and not ended. Also decides whether a page may call a price limited-time. */
+export function isLive(p: Promotion, now: Date): boolean {
   if (!p.is_active) return false;
   if (p.starts_at && new Date(p.starts_at) > now) return false;
   if (p.ends_at && new Date(p.ends_at) < now) return false;

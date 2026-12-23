@@ -4,6 +4,7 @@ import "./globals.css";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { hasSupabase } from "@/lib/env";
 import { Chrome } from "@/components/store/chrome";
+import { PreviewBanner } from "@/components/store/preview-banner";
 import { getAllCategories, getStoreSettings } from "@/lib/catalog/queries";
 import { getCartCount } from "@/lib/cart/actions";
 import { getWishlistItems } from "@/lib/account/wishlist";
@@ -47,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={LOCALE_TAGS[locale]} className={`${sans.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <CartProvider initialCount={count} cartEnabled={hasSupabase()}>
-          <Chrome categories={categories} info={settings} wishlist={wishlist} signedIn={!!user} locale={locale} messages={messagesFor(locale)}>{children}</Chrome>
+          <Chrome categories={categories} info={settings} wishlist={wishlist} signedIn={!!user} locale={locale} messages={messagesFor(locale)} banner={<PreviewBanner />}>{children}</Chrome>
         </CartProvider>
       </body>
     </html>

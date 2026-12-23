@@ -4,6 +4,7 @@ import { useEffect, type RefObject } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useAnimationControls } from "motion/react";
 import { ShoppingBasket, Minus, Plus, Trash2, ChevronDown } from "lucide-react";
+import { PhotoPlaceholder } from "@/components/store/photo-placeholder";
 import { formatMoney } from "@/lib/pricing/money";
 import { basketCount, basketLines, basketSubtotalMinor, isEmpty, type Basket } from "@/lib/play/basket";
 
@@ -63,10 +64,12 @@ export function Basket3D({
                       className="flex gap-3"
                     >
                       <span
-                        className="h-14 w-14 shrink-0 rounded-xl border border-line bg-paper-2 bg-cover bg-center"
+                        className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-line bg-paper-2 bg-cover bg-center"
                         style={l.imageUrl ? { backgroundImage: `url(${l.imageUrl})` } : undefined}
                         aria-hidden
-                      />
+                      >
+                        {!l.imageUrl && <PhotoPlaceholder compact />}
+                      </span>
                       <div className="min-w-0 flex-1">
                         <p className="line-clamp-1 text-sm font-medium text-ink">{l.name}</p>
                         {l.variantName && <p className="text-xs text-ink-soft">{l.variantName}</p>}

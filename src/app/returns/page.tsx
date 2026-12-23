@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/i18n/seo-server";
 import { ContentPage, ContentSection, ContentList } from "@/components/store/content-page";
+import { REFUND_TIME, RETURN_DAYS } from "@/lib/store-policy";
 
 const META: Metadata = {
   title: "Returns & refunds",
@@ -16,12 +17,12 @@ export default function ReturnsPage() {
     <ContentPage
       title="Returns & refunds"
       intro="Not quite right? Here's how returns, exchanges and refunds work."
-      updated="12 November 2026"
+      updated="23 December 2026"
     >
       <ContentSection heading="Our promise">
         <p>
           We want you to be happy with every order. If something isn&apos;t right, you may return
-          most items within <strong>14 days</strong> of delivery for a refund or exchange, subject to
+          most items within <strong>{RETURN_DAYS} days</strong> of delivery for a refund or exchange, subject to
           the conditions below.
         </p>
       </ContentSection>
@@ -57,10 +58,14 @@ export default function ReturnsPage() {
 
       <ContentSection heading="Refunds">
         <p>
-          Once we receive and inspect your return, we&apos;ll process your refund to the original
-          payment method within <strong>5–7 working days</strong>. Your bank or card provider may take
-          additional time to reflect the amount. Original delivery charges are non-refundable except
-          where the item was faulty, damaged or incorrect.
+          If you paid in cash, we refund you by <strong>bank transfer</strong> within{" "}
+          <strong>{REFUND_TIME}</strong> of receiving and inspecting your return. Our team will
+          contact you by phone or email to ask where to send it. Please don&apos;t put bank details in
+          order notes or the contact form.
+        </p>
+        <p>
+          Original delivery charges are non-refundable except where the item was faulty, damaged or
+          incorrect.
         </p>
       </ContentSection>
 

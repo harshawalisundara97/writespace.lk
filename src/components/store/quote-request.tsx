@@ -39,7 +39,7 @@ export function QuoteRequestForm({ lines, currency, defaults }: { lines: Line[];
       <div role="status" className="mt-8 rounded-2xl border border-line bg-paper-2 p-8 text-center">
         <CheckCircle2 className="mx-auto h-10 w-10 text-brand" aria-hidden />
         <h2 className="mt-3 font-display text-2xl font-semibold">Request sent</h2>
-        <p className="mt-2 text-ink-soft">Your reference is <strong className="text-ink">{done}</strong>. We&apos;ve emailed a copy to {form.email} and will reply with prices within one working day.</p>
+        <p className="mt-2 text-ink-soft">Your reference is <strong className="text-ink">{done}</strong>. We&apos;ve emailed a copy to {form.email} and will reply with prices, usually within one working day.</p>
         <Link href="/products"><Button className="mt-5" variant="outline">Keep browsing</Button></Link>
       </div>
     );

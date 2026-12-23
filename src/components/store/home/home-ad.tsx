@@ -5,16 +5,15 @@ import { motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Banner } from "@/lib/types";
-import { demoImage } from "@/lib/catalog/demo-image";
+import { PhotoPlaceholder } from "@/components/store/photo-placeholder";
 
 // Promotional ad section for the homepage. Driven by banners with the "home_ad"
 // placement (managed in admin → Banners & ads). The first ad renders as a large
 // feature; any further ads render as a compact 2-up row beneath it. Banners
-// without an image_url fall back to a stable on-theme demo photo.
+// without an image_url show a dark neutral tile, never a stock photo (WS-003).
 export function HomeAd({ banners }: { banners: Banner[] }) {
   if (!banners.length) return null;
   const [feature, ...rest] = banners;
-  const featureImg = feature.image_url ?? demoImage(`ad-${feature.id}`, 0, 1200);
 
   return (
     <section className="ws-container mt-16">
@@ -24,12 +23,17 @@ export function HomeAd({ banners }: { banners: Banner[] }) {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-60px" }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="group relative overflow-hidden rounded-2xl border border-line"
+        className="group relative overflow-hidden rounded-2xl border border-line bg-ink"
       >
-        <div
-          className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-          style={{ backgroundImage: `url(${featureImg})` }}
-        />
+        {feature.image_url ? (
+          <div
+            className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+            style={{ backgroundImage: `url(${feature.image_url})` }}
+          />
+        ) : (
+          // Caption sits in the right half, clear of the headline; no room for it on phones.
+          <PhotoPlaceholder className="hidden bg-ink pl-[60%] text-paper/70 sm:flex" />
+        )}
         <div className="absolute inset-0 bg-gradient-to-r from-ink/80 via-ink/45 to-transparent" />
         <div className="relative flex min-h-[260px] flex-col justify-center gap-4 p-8 sm:min-h-[320px] sm:p-14">
           <p className="text-sm font-semibold uppercase tracking-wide text-paper/80">Featured offer</p>
@@ -49,9 +53,7 @@ export function HomeAd({ banners }: { banners: Banner[] }) {
       {/* Secondary ads */}
       {rest.length > 0 && (
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          {rest.map((b, i) => {
-            const img = b.image_url ?? demoImage(`ad-${b.id}`, 0, 900);
-            return (
+          {rest.map((b, i) => (
               <motion.div
                 key={b.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -60,11 +62,15 @@ export function HomeAd({ banners }: { banners: Banner[] }) {
                 transition={{ duration: 0.45, delay: i * 0.08 }}
               >
                 <Link href={b.link_url ?? "/products"} className="group block">
-                  <div className="relative overflow-hidden rounded-2xl border border-line">
-                    <div
-                      className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-                      style={{ backgroundImage: `url(${img})` }}
-                    />
+                  <div className="relative overflow-hidden rounded-2xl border border-line bg-ink">
+                    {b.image_url ? (
+                      <div
+                        className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+                        style={{ backgroundImage: `url(${b.image_url})` }}
+                      />
+                    ) : (
+                      <PhotoPlaceholder compact className="justify-start bg-ink pt-6 text-paper/70" />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-ink/75 to-ink/10" />
                     <div className="relative flex min-h-[180px] flex-col justify-end gap-2 p-6">
                       <h3 className="font-display text-xl font-semibold text-paper">{b.title}</h3>
@@ -75,8 +81,7 @@ export function HomeAd({ banners }: { banners: Banner[] }) {
                   </div>
                 </Link>
               </motion.div>
-            );
-          })}
+          ))}
         </div>
       )}
     </section>
