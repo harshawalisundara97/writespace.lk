@@ -326,7 +326,7 @@ Treat stock as a change (plus or minus), applied in one database step that also 
 - **Created:** 2026-12-22
 - **Target:** Before opening with cash on delivery (step 3 of 4).
 - **Dependencies:** None for the code. Opening also needs the set-up list below, which is Harsha's.
-- **Related areas:** `src/lib/env.ts` and the 13 places that read `NEXT_PUBLIC_SITE_URL`; `supabase/setup.sql`, `supabase/seed.sql`, one new migration; `store_settings`; `src/components/admin/settings-form.tsx`; `src/lib/admin/settings-actions.ts`; `src/lib/validation/admin.ts`; `src/lib/checkout/actions.ts`; `src/components/checkout/checkout-client.tsx`; `src/app/checkout/page.tsx`; `src/components/i18n/i18n-provider.tsx`; `.env.example`; `README.md`.
+- **Related areas:** `src/lib/env.ts` and the 13 places that read `NEXT_PUBLIC_SITE_URL`; `supabase/setup.sql`, `supabase/seed.sql`, one new migration; `store_settings`; `src/components/admin/settings-form.tsx`; `src/lib/admin/settings-actions.ts`; `src/lib/validation/admin.ts`; `src/lib/checkout/actions.ts`; `src/lib/checkout/delivery.ts`; `src/components/checkout/checkout-client.tsx`; `src/app/checkout/page.tsx`; `src/components/i18n/i18n-provider.tsx`; `.env.example`; `README.md`.
 - **Source:** Audit document 10 (blocker B08; findings T10, N11, N14, N15). Harsha chose to open with cash on delivery first (2026-12-22).
 
 #### Objective
@@ -337,10 +337,11 @@ The live shop starts correctly set up, takes cash on delivery only, and can swit
 - `supabase/setup.sql` lacks six delivery settings from migration 0012. On a database built from it, saving shop settings fails.
 - The same file adds 6 sample products, 3 packs, 3 banners and 3 active offers.
 - "Pay online" is always shown and is the default. It cannot be switched off, and the server accepts online orders whatever the page shows.
+- Express delivery is on by default in three places (migration 0012, `src/lib/checkout/delivery.ts`, `src/lib/validation/admin.ts`). It promises 1–2 working days for every address, which no courier has confirmed. WS-003 switched it off on the preview site only.
 - Orders above Rs 25,000, or in a district without cash on delivery, would have no way to pay in a cash-only shop.
 
 #### Proposed solution
-Read the site address in one place that fails clearly in production. Split sample data from the set-up file. Add an "Online payment" setting, off by default, that the server enforces.
+Read the site address in one place that fails clearly in production. Split sample data from the set-up file. Add an "Online payment" setting, off by default, that the server enforces. Make express delivery off by default too.
 
 #### Scope
 **Included**
@@ -348,6 +349,7 @@ Read the site address in one place that fails clearly in production. Split sampl
 - Bring `setup.sql` back in step with the migrations, and keep sample data in `seed.sql` only.
 - "Online payment" on/off setting in admin, saved with an activity log entry.
 - When off: cash is preselected, the online choice is hidden, and the server refuses online orders **before** holding any stock.
+- Express delivery **off by default** on a new database and wherever the setting is missing. The existing admin switch still turns it on.
 - When cash is not possible: a clear message and a link to the quote page.
 - A setting to hide the Sinhala and Tamil switch until TASK-NEXT-010d is done.
 - A written launch checklist.
@@ -362,21 +364,30 @@ Read the site address in one place that fails clearly in production. Split sampl
 2. Correct `setup.sql` and move the sample data out of it.
 3. Add the shared site address helper.
 4. Add the online payment setting: migration, admin form, server rule, then checkout page.
-5. Add the message and quote link for orders that cash cannot cover.
-6. Add the language switch setting and write the checklist.
-7. Check a full cash order on local Supabase at desktop and 375 px.
+5. Change the express delivery default to off: the same migration, `setup.sql`, the code default and the admin form default.
+6. Add the message and quote link for orders that cash cannot cover.
+7. Add the language switch setting and write the checklist.
+8. Check a full cash order on local Supabase at desktop and 375 px.
 
 #### Acceptance criteria
 - [ ] Both ways of building the database give the same schema, and shop settings save on both.
 - [ ] A database built for production holds no sample products, packs, banners or offers.
 - [ ] Starting in production without a site address stops with a clear message; demo mode and local work are unaffected.
 - [ ] With online payment off, an online order sent straight to the server is refused and holds no stock.
+- [ ] With online payment off, checkout does not mention card or online payment.
+- [ ] A new database starts with express delivery off: checkout does not show it, and the server refuses an express order. Turning it on in admin brings it back.
 - [ ] Store pickup, delivery and gift wrap still work with cash.
 - [ ] An order of Rs 26,000 shows the quote option, not a dead end.
 - [ ] Turning the setting on brings back today's checkout.
 - [ ] The setting change appears in the activity log; relevant tests and validation pass.
 
+#### Launch checklist (decided so far)
+The shop must not open until every **launch blocker** is ticked.
+- [ ] **Launch blocker — online payment off:** checkout does not show "Pay online", cash is preselected, and the server refuses online orders. Until this is done, WS-003's rule "no page promises card payment" is not met at checkout.
+- [ ] **Launch blocker — express delivery off:** check the setting in admin on the live database, including one created before this task. Switch it on only when a courier has confirmed 1–2 working days for every address it is offered to.
+
 #### Risks / notes
+- **Decided by Harsha (2026-12-23):** express delivery is off by default for opening, and online payment stays a launch blocker in this task.
 - **Must be done before offers are repaired:** the sample 15% offer in `setup.sql` would otherwise become active.
 - **Set-up list for Harsha:** production Supabase and Resend; site address; a hosting plan that allows business use; real products, prices and photos; reviewed privacy notice; Sinhala and Tamil reviewed, or the switch hidden; `CRON_SECRET` and `UNSUBSCRIBE_SECRET`; database backups on.
 - **Decision needed:** the Rs 150 cash fee applies to every order in a cash-only shop, including payment at the store. Suggested: set it to 0 and include the cost in the delivery charge. Both are existing settings, so no code is needed.

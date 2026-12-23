@@ -16,14 +16,14 @@ export default function PrivacyPage() {
     <ContentPage
       title="Privacy policy"
       intro="How we collect, use and protect your personal information."
-      updated="12 November 2026"
+      updated="23 December 2026"
     >
       <ContentSection heading="Information we collect">
         <p>We collect the information you give us and some information collected automatically:</p>
         <ContentList
           items={[
             <><strong>Account & order details:</strong> name, email, phone number, delivery address and order history.</>,
-            <><strong>Payment information:</strong> processed securely by our payment provider — we do not store your full card details.</>,
+            <><strong>Payment information:</strong> how you chose to pay and the amount. We take cash on delivery, so we do not ask for card details.</>,
             <><strong>Usage data:</strong> basic device and browsing information to keep the site working and improve it.</>,
           ]}
         />

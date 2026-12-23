@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/i18n/seo-server";
 import { ContentPage, ContentSection, ContentList } from "@/components/store/content-page";
+import { DELIVERY_TIMES_SUMMARY } from "@/lib/store-policy";
 
 const META: Metadata = {
   title: "About us",
@@ -36,7 +37,7 @@ export default function AboutPage() {
             </>,
             <>
               <strong>Fair, transparent pricing:</strong> prices are shown in LKR with no hidden
-              charges — delivery is calculated clearly at checkout.
+              charges — delivery and any other fees are shown before you order.
             </>,
             <>
               <strong>Everyone&apos;s desk:</strong> a range that spans the Kids&apos; Corner, art and
@@ -53,8 +54,9 @@ export default function AboutPage() {
       <ContentSection heading="Delivered across Sri Lanka">
         <p>
           We deliver to all 25 districts through trusted local courier partners, with tracking on
-          every parcel. Most orders placed before 2:00 PM on a working day are dispatched the same
-          day. See our <a href="/shipping">shipping policy</a> for timeframes and charges.
+          every parcel. Orders placed before 2:00 PM on a working day are usually processed the same
+          day. Delivery times from dispatch: {DELIVERY_TIMES_SUMMARY}. See our{" "}
+          <a href="/shipping">shipping policy</a> for details and charges.
         </p>
       </ContentSection>
 
@@ -63,8 +65,8 @@ export default function AboutPage() {
           Ready to stock up? Explore <a href="/products">all products</a> or the{" "}
           <a href="/c/kids-corner">Kids&apos; Corner</a>, and keep an eye on{" "}
           <a href="/promotions">promotions</a> for current offers. Questions about an order or a
-          product? Our contact details are in the footer on every page, and we&apos;re always happy
-          to help.
+          product? Send us a message from our <a href="/contact">contact page</a> — we&apos;re always happy to
+          help.
         </p>
       </ContentSection>
     </ContentPage>

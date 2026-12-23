@@ -20,7 +20,7 @@ function hashIndex(id: string, mod: number) {
 }
 
 export function BundleCard({ bundle }: { bundle: BundleWithItems }) {
-  const { priceMinor, itemsTotalMinor, savingsMinor, currency } = bundlePricing(bundle);
+  const { itemsTotalMinor, currency } = bundlePricing(bundle);
   const count = bundle.items.reduce((n, i) => n + i.quantity, 0);
   const grad = GRADIENTS[hashIndex(bundle.id, GRADIENTS.length)];
 
@@ -42,20 +42,12 @@ export function BundleCard({ bundle }: { bundle: BundleWithItems }) {
             {bundle.grade_label}
           </span>
         )}
-        {savingsMinor > 0 && (
-          <span className="absolute right-3 top-3 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-white shadow-card">
-            Save {formatMoney(savingsMinor, currency)}
-          </span>
-        )}
       </div>
 
       <div className="mt-3 space-y-1">
         <h3 className="line-clamp-1 font-medium text-ink">{bundle.name}</h3>
         <p className="text-xs text-ink-soft">{count} item{count === 1 ? "" : "s"}</p>
-        <div className="flex items-baseline gap-2">
-          <span className="font-semibold text-ink">{formatMoney(priceMinor, currency)}</span>
-          {savingsMinor > 0 && <span className="text-sm text-ink-soft line-through">{formatMoney(itemsTotalMinor, currency)}</span>}
-        </div>
+        <p className="font-semibold text-ink">{formatMoney(itemsTotalMinor, currency)}</p>
       </div>
     </Link>
   );

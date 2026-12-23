@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/components/i18n/i18n-provider";
-import { demoImage } from "@/lib/catalog/demo-image";
+import { PhotoPlaceholder } from "@/components/store/photo-placeholder";
 import { formatMoney } from "@/lib/pricing/money";
 import { cn } from "@/lib/utils";
 import {
@@ -72,11 +72,13 @@ export function RecentlyViewedStrip({
             <li key={it.productId} className={cn("shrink-0 snap-start", compact ? "w-28" : "w-36 sm:w-44")}>
               <Link href={`/products/${it.slug}`} onClick={onNavigate} className="group block">
                 <div
-                  className={cn("aspect-[4/5] overflow-hidden border border-line bg-paper-2 bg-cover bg-center transition-transform duration-300 group-hover:-translate-y-0.5", compact ? "rounded-xl" : "rounded-2xl")}
-                  style={{ backgroundImage: `url(${it.imageUrl ?? demoImage(it.productId)})` }}
+                  className={cn("relative aspect-[4/5] overflow-hidden border border-line bg-paper-2 bg-cover bg-center transition-transform duration-300 group-hover:-translate-y-0.5", compact ? "rounded-xl" : "rounded-2xl")}
+                  style={it.imageUrl ? { backgroundImage: `url(${it.imageUrl})` } : undefined}
                   role="img"
-                  aria-label={it.name}
-                />
+                  aria-label={it.imageUrl ? it.name : `${it.name} — photo coming soon`}
+                >
+                  {!it.imageUrl && <PhotoPlaceholder compact={compact} />}
+                </div>
                 <p className={cn("mt-2 line-clamp-1 font-medium text-ink group-hover:text-accent", compact ? "text-xs" : "text-sm")}>{it.name}</p>
                 <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs">
                   <span className={compact ? "text-ink-soft" : "font-semibold text-ink"}>{formatMoney(it.price_minor, it.currency)}</span>

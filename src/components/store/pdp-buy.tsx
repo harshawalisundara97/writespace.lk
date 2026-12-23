@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/pricing/money";
 import { cn } from "@/lib/utils";
 import type { ProductVariant, Inventory, PriceTier } from "@/lib/types";
 import { tierForQty, tierUnitPrice, tierRows, hasTiers } from "@/lib/catalog/pricing-tiers";
+import { DELIVERY_TIMES, RETURN_DAYS } from "@/lib/store-policy";
 
 type V = ProductVariant & { inventory: Inventory | null };
 
@@ -23,13 +24,6 @@ function colorOf(v: V): string | null {
   const hay = `${v.name ?? ""} ${Object.values(v.options ?? {}).join(" ")}`.toLowerCase();
   for (const key of Object.keys(COLOR_HEX)) if (hay.includes(key)) return COLOR_HEX[key];
   return null;
-}
-
-function deliveryWindow(): string {
-  const fmt = (d: Date) => d.toLocaleDateString("en-LK", { weekday: "short", day: "numeric", month: "short" });
-  const a = new Date(Date.now() + 2 * 86400_000);
-  const b = new Date(Date.now() + 4 * 86400_000);
-  return `${fmt(a)} – ${fmt(b)}`;
 }
 
 export function PdpBuy({ variants, currency, tiers = [] }: { variants: V[]; currency: string; tiers?: PriceTier[] }) {
@@ -139,14 +133,22 @@ export function PdpBuy({ variants, currency, tiers = [] }: { variants: V[]; curr
         </Button>
       </div>
 
-      <div className="flex items-center gap-2 rounded-xl bg-paper-2 px-4 py-3 text-sm">
-        <Truck className="h-4 w-4 text-brand" />
-        <span>Get it <strong>{deliveryWindow()}</strong> to Colombo</span>
+      <div className="flex gap-3 rounded-xl bg-paper-2 px-4 py-3 text-sm">
+        <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">Delivery times</p>
+          <ul className="mt-1 space-y-0.5 text-ink-soft">
+            {DELIVERY_TIMES.map((t) => (
+              <li key={t.area} className="flex justify-between gap-3"><span>{t.area}</span><span className="shrink-0 text-ink">{t.days} working days</span></li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-xs text-ink-soft">From dispatch, excluding Sundays and public holidays.</p>
+        </div>
       </div>
 
       <ul className="grid grid-cols-3 gap-2 pt-1 text-center text-xs text-ink-soft">
         <li className="flex flex-col items-center gap-1"><ShieldCheck className="h-5 w-5 text-mint" /> Secure checkout</li>
-        <li className="flex flex-col items-center gap-1"><RefreshCw className="h-5 w-5 text-mint" /> 7-day returns</li>
+        <li className="flex flex-col items-center gap-1"><RefreshCw className="h-5 w-5 text-mint" /> {RETURN_DAYS}-day returns</li>
         <li className="flex flex-col items-center gap-1"><Truck className="h-5 w-5 text-mint" /> Island-wide delivery</li>
       </ul>
     </div>

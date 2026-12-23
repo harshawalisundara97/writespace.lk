@@ -351,7 +351,7 @@ function PaymentForm({ orderId, siteUrl }: { orderId: string; siteUrl: string })
       <Button type="submit" size="lg" variant="accent" disabled={!stripe || loading} className="w-full">
         {loading ? "Processing…" : "Pay now"}
       </Button>
-      <p className="text-xs text-ink-soft">Payments are processed securely by Stripe. Use test card 4242 4242 4242 4242 in test mode.</p>
+      <p className="text-xs text-ink-soft">Payments are processed securely by Stripe.</p>
     </motion.form>
   );
 }

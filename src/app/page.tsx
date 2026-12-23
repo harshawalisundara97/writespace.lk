@@ -4,15 +4,13 @@ import Link from "next/link";
 import { Hero } from "@/components/store/hero";
 import { SectionHeader } from "@/components/store/section-header";
 import { ProductGrid } from "@/components/store/product-grid";
-import { DealsCountdown } from "@/components/store/deals-countdown";
+import { DealsOfTheDay } from "@/components/store/deals-countdown";
 import {
   getActiveBanners, getActivePromotions, getCollectionProducts,
   getFeaturedCategories,
 } from "@/lib/catalog/queries";
-import { StatsBand } from "@/components/store/home/stats-band";
-import { Testimonials } from "@/components/store/home/testimonials";
+import { isLive } from "@/lib/pricing/promotions-engine";
 import { BrandStory } from "@/components/store/home/brand-story";
-import { Newsletter } from "@/components/store/home/newsletter";
 import { HomeAd } from "@/components/store/home/home-ad";
 import { RecentlyViewedStrip } from "@/components/store/recently-viewed";
 import { PlayEntry } from "@/components/store/home/play-entry";
@@ -35,7 +33,8 @@ export default async function HomePage() {
     getActivePromotions(),
   ]);
 
-  const dealPromo = promotions.find((p) => p.name.toLowerCase().includes("deal of the day") && p.ends_at);
+  const now = new Date();
+  const dealPromo = promotions.find((p) => p.name.toLowerCase().includes("deal of the day") && p.ends_at && isLive(p, now));
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const jsonLd = [
@@ -89,20 +88,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <StatsBand />
-
-      {/* Deals of the day */}
-      {deals.length > 0 && (
-        <section className="ws-container mt-16">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="font-display text-2xl font-semibold text-ink sm:text-3xl">Deals of the day</h2>
-              <p className="mt-1 text-sm text-ink-soft">Limited-time prices — grab them before they’re gone.</p>
-            </div>
-            {dealPromo?.ends_at && <DealsCountdown endsAt={dealPromo.ends_at} />}
-          </div>
+      {/* Deals of the day: only while a timed promotion is running (WS-003) */}
+      {dealPromo?.ends_at && deals.length > 0 && (
+        <DealsOfTheDay endsAt={dealPromo.ends_at}>
           <ProductGrid products={deals} />
-        </section>
+        </DealsOfTheDay>
       )}
 
       {/* New arrivals */}
@@ -125,8 +115,6 @@ export default async function HomePage() {
 
       <BrandStory />
       <HomeAd banners={adBanners} />
-      <Testimonials />
-      <Newsletter />
     </>
   );
 }
