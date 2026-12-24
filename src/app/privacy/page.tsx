@@ -16,14 +16,14 @@ export default function PrivacyPage() {
     <ContentPage
       title="Privacy policy"
       intro="How we collect, use and protect your personal information."
-      updated="12 November 2026"
+      updated="24 December 2026"
     >
       <ContentSection heading="Information we collect">
         <p>We collect the information you give us and some information collected automatically:</p>
         <ContentList
           items={[
             <><strong>Account & order details:</strong> name, email, phone number, delivery address and order history.</>,
-            <><strong>Payment information:</strong> processed securely by our payment provider — we do not store your full card details.</>,
+            <><strong>Payment information:</strong> we do not store card details. If we need your bank details for a refund, our team asks for them by phone or email, not through this site.</>,
             <><strong>Usage data:</strong> basic device and browsing information to keep the site working and improve it.</>,
           ]}
         />
@@ -74,8 +74,8 @@ export default function PrivacyPage() {
 
       <ContentSection heading="Contact">
         <p>
-          For privacy questions or requests, please reach out to our support team using the contact
-          details in the site footer. See also our <a href="/terms">terms of service</a>.
+          For privacy questions or requests, please reach us through our{" "}
+          <a href="/contact">contact page</a>. See also our <a href="/terms">terms of service</a>.
         </p>
       </ContentSection>
     </ContentPage>

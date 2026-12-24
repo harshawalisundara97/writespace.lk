@@ -1,8 +1,73 @@
 # WriteSpace.lk — Progress
 
+## HANDOFF 2026-12-24 — whole-app gap analysis (IN PROGRESS, read this first)
+
+**Request (Harsha):** a complete gap analysis of the whole app, reporting only. No fixes, no source or `TASK_BACKLOG.md` changes, no WS-004, no merge or deploy. The commit and push of this branch were asked for by Harsha on 2026-12-24 so work can continue from another account.
+
+**Done:** code reading, evidence, checks. **Left:**
+1. Write ten documents in `docs/analysis/gap-analysis/` (none exist yet). The original list of ten names was not found in the repo or transcripts. Suggested: 01 summary and state, 02 feature inventory, 03 customer, 04 cart/checkout/payment/orders, 05 admin, 06 database and business logic, 07 security and integrations, 08 responsive/accessibility/SEO/languages, 09 tests and unverified, 10 register and roadmap.
+2. Classify every feature: COMPLETE / PARTIAL / UI ONLY / BROKEN / MISSING / UNVERIFIED / BLOCKED. Each gap needs: ID (`GAP-001`…), feature, problem, evidence, business impact, priority P0–P3, solution, acceptance criteria, dependencies. Cross-reference SEC/BUG/IMP (`docs/AUDIT_2026-11-27.md`), AUD (`docs/AUDIT_FIX_PLAN.md`), T/N/B IDs (`docs/audits/world-class-stationery-ecommerce/07` and `10`), and WS IDs.
+3. Optional: phone/tablet sweep of the live site. It was started but the browser failed to launch, so there are no results.
+4. Report to Harsha: current state, gaps by priority, tested versus unverified.
+
+### State of the code
+- Started from local `main` `966c79e`, which is 2 commits behind GitHub `main` (`adeb13d`).
+- **WS-003 was already merged on GitHub** (https://github.com/harshawalisundara97/writespace.lk/pull/8) before this session built it again. The WS-003 code on this branch is a **duplicate** and will conflict. Do not merge this branch as it is; Harsha decides which version to keep.
+- 43 changed files, all from this session (35 modified, 3 deleted, 5 new); no unrelated user changes were found. Deleted: `home/stats-band.tsx`, `home/testimonials.tsx`, `lib/catalog/demo-image.ts` (still in history at `966c79e`).
+- Before the "analysis only" instruction, this session had already set WS-003 to REVIEW in `TASK_BACKLOG.md` and edited this file.
+
+### Checks run 2026-12-24
+- Unit tests 416/416 (44 files); typecheck OK; lint 32 problems (12 errors, 20 warnings). `npm audit` failed (registry 405), so dependency advisories are unknown.
+- Earlier the same day, for WS-003: demo and database-mode builds OK; browser tests 40 passed, 1 failed ("add to cart opens the drawer", needs a database), 1 skipped (Stripe placeholder); 26/26 checks against a stand-in database server, not real Supabase.
+- Live site read: robots, sitemap and canonical say `http://localhost:3000`; pages are `no-store`; no security headers except HSTS; `/admin` and `/api/email-preview` open publicly (demo data).
+- Throwaway probe of real functions: Sinhala and Tamil list lines give 0 results; a promotion with usage limit 1 still applies because checkout passes no counts; "Buy X get Y" saved by admin gives 0 discount; "Home ad" banners are rejected by validation.
+- The 22 Dec audit ran order, refund, stock and promotion code on a throwaway database (doc 10, section 2). Not repeated.
+- **Not verified:** real Supabase, real cart and checkout in this session, PayHere/Stripe, Resend, Google sign-in, admin pack-price note, Sinhala/Tamil wording (marked machine-drafted in `dictionaries.ts:2`), signed-in pages, Safari/Firefox, admin on phones. Docker was off.
+
+### Findings: before cash opening
+- "Pay online" is always shown and is the default (`checkout-client.tsx:62,278`); the server accepts it too (N15, WS-005). Orders cash cannot cover have no way forward.
+- Fake cash orders: phone is only 7–20 characters, no limit, stock taken at once (N17, WS-006).
+- Contact form says "received" even when nothing was sent: `/api/contact` drops `delivered`; enquiries are not stored.
+- Product save overwrites stock and clears SEO text (`product-actions.ts:51`, `product-form.tsx:98`); blank CSV cells reset price, stock and status (`csv-actions.ts:62-78`); inventory edits race and ignore `reserved` (T11, T27, N13, WS-004).
+- `setup.sql` lacks the six delivery columns of migration `0012`, so saving settings fails on a database built from it; it also adds sample products and offers (N11, N14, WS-005).
+- Site address falls back to localhost in 13 places (T10). Sinhala/Tamil need native review, or hide the switch.
+- Damage deadline: this branch's `shipping/page.tsx:71` says 7 days of dispatch, returns/FAQ say delivery. GitHub `main` and the live site already say delivery.
+
+### Findings: before online payment
+- A declined card cancels the order and a later success is ignored (T05; `order-payment.ts:27`). `commit_stock` errors are ignored (N04).
+- Unpaid holds are never released: `sweep_expired_reservations` has no caller (T07).
+- Stripe: a failed event is not retried, and amount/currency are not checked (T18, N05).
+- Refunds: checked against the total, not the remainder; a partial refund restocks everything; failed refunds are recorded as done (`order-actions.ts:97-173`; T13, N01, N08). Cancel and "Mark paid" leave stock and money wrong (T14, N02, N03).
+- PayHere has never been run end to end.
+
+### Findings: high
+- Promotions never load for shoppers: staff-only policy (`0002_rls.sql:94`, `queries.ts:117`; T01). Limits not enforced (T02). The promotion form has no limit fields and saves null over them; editing a banner there wipes its dates.
+- No page links beyond 24 products; filters and price sort run after the cut (`queries.ts:240-271`; T03).
+- Admin pages check only "is staff", not the permission: customers, orders, reports by URL. Product export and invoices too (T30).
+- Password reset dead-ends (`auth/actions.ts:57`; T08). Open redirect (`auth-form.tsx:26`; T15).
+- Order and enquiry emails ignore Resend's returned `error`; with no key, stock alerts and reminders are marked as sent (`marketing.ts:57-60`).
+- No rate limits, error monitoring, analytics or backup/restore guide (T16, T23, T29). Admin opens with demo data if keys are missing (`guards.ts:17`; T21).
+- Drafts and inactive items can be bought (T17). No duplicate-order protection: a new random key per call (`checkout/actions.ts:101`).
+- Cash and invoice refunds cannot be recorded (N06). Confirmation page says "Payment processing…" for failed, cancelled and invoice orders (N09).
+- Dashboard and reports: refunds not subtracted, UTC days, rows cut at API limits; order list stops at 100, customers and products at 200, with no paging (T22, T32, N12).
+- Quick add uses `variants[0]` while the card shows the lowest price (`product-card.tsx:22-23,46`).
+- No checkout browser test in CI; lint does not block; CI has no build (T34).
+
+### Findings: medium and low
+- Shop: category "Age" filter does nothing; price chip clears only the minimum; no sign-in link in header; policy pages promise a tracking link and analytics cookies that do not exist; prices "include tax" but tax is added on top when set (default 0); no message for a bad promo code; reorder says "Added 0 items" as success; wishlist stays after sign-out; staff see everyone's orders under "My orders" (`order_read_own` includes `is_admin()`).
+- Account: order page misses cash fee, points, gift wrap, courier link; no email/password change, data export or deletion; no cancel/return request (deferred by owner).
+- Admin: products cannot be added to collections (T06); "category" banners are never shown; dates saved as UTC (5.5 h off); order search breaks on commas (T31); deleting a product that is in a cart fails silently; pack and book-list saves delete lines before re-adding; no guard on simultaneous status changes; no staff email on new orders was seen in `lib/checkout`, `lib/payments` or `lib/email`.
+- Quotes: "emailed a copy" always shown; converting twice at once takes stock twice. Loyalty points can be spent twice (T28; off by default). Free-delivery offer can be lost behind another (N10). Curated pack price is not charged (T04). Variant name not on order items (T33). District asked only for cash.
+- Security: no security headers (T20); image upload trusts the browser's type (T19); staff can write directly past status rules and audit; product export lacks the spreadsheet-formula guard; PayHere chargebacks only logged.
+- Accessibility/SEO: pop-ups lack dialog roles; no skip link; price slider not keyboard-usable; accent text contrast 2.62:1 on paper; quick-add buttons are invisible (opacity 0) without hover; CSS background images (11 files); structured data always "InStock"; sitemap misses info pages; 81 of 88 customer files have no translation.
+- Newsletter stores nothing (AUD-13, waiting on owner).
+
+### Looks sound from reading
+Server-side totals, stock RPC grants, PayHere signature and amount check, blocked-customer checks, verified-email guest claims, staff-change rules, review photo checks, OAuth redirect.
+
 > Current state only, not a diary. Per-task detail: the plan docs below + Git.
 > Pre-2026-11-19 detailed log: [docs/archive/PROGRESS_2026-11-17.md](docs/archive/PROGRESS_2026-11-17.md) (read only if needed).
-> **Last updated:** 2026-12-23 · **Branch:** `main` · **Last commit:** see `git log`
+> **Last updated:** 2026-12-24 · **Branch:** `main` · **Last commit:** see `git log`
 
 ## Status
 Storefront + admin dashboard are feature-complete and committed. Without Supabase env vars
@@ -11,6 +76,7 @@ against a **local Supabase** (config added in `c41f981`). Production Supabase, S
 and Resend keys: **not set / unknown**. `vercel.json` exists; production deploy status: **unknown — confirm**.
 
 ## Current task
+- WS-003 (truthful shop: photos, claims, policies, preview label): **REVIEW — built and checked 2026-12-24, not committed.** Policy facts now live in `src/lib/store-policy.ts`. Open points for Harsha: [TASK_BACKLOG.md](TASK_BACKLOG.md) WS-003.
 - WS-001 (interactive `/play` drag-and-drop shop, flag `NEXT_PUBLIC_PLAY_ENABLED`): **DONE — closed by Harsha 2026-12-23** after a drag test on a real phone; merged in PR #4 (`49623f2`). The flag is still off on the live site. All six phases — pointer tilt + Framer drag with long-press-to-pick-up on touch, tap/keyboard fallback, 3D basket, scroll-story intro, reduced-motion, demo degradation. New: `src/app/play/`, `src/components/play/*`, `src/lib/play/*`, homepage `PlayEntry`, `tests/e2e/play.spec.ts`; `src/lib/env.ts` flag; `playwright.config.ts` passes the flag. Details: [TASK_BACKLOG.md](TASK_BACKLOG.md) WS-001.
 - RCAT-01 (demo catalogue switch `DEMO_CATALOG`, default `sample`; sample fixtures split out unchanged) verified and committed 2026-11-29. Plan: [docs/REAL_CATALOG_PREVIEW_PLAN.md](docs/REAL_CATALOG_PREVIEW_PLAN.md); RCAT-02 waits for product prices. Real product images (uncommitted): 21 in `public/images/products/`, report in `product-photos/MAPPING_REPORT.md`.
 - PREV-01 (live-preview fixes: demo add-to-cart notice, Sri Lanka times, reminder link → `/checkout`) verified locally 2026-11-29; committed on branch `fix/prev-01-live-preview` 2026-11-30 (PR pending). Real product photos: separate task, not started.
@@ -84,13 +150,21 @@ Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN
 - Google sign-in: production must allow `https://writespace.lk/**` and `https://www.writespace.lk/**` as redirect URLs, or Supabase falls back to the Site URL.
 - Blocking is checked per action; an already signed-in blocked customer keeps browsing until their next guarded action. Guest quotes/checkout stay open to anyone (by design).
 - Reviews: `verified` and `author_name` are fixed at insert (a later purchase or name change doesn't update them; reviews written before `0032` were backfilled). Photo uploads abandoned before finalising stay in the bucket until the review is deleted.
-- Product images: all `public/images/*.jpg` are unrelated stock photos (seed + demo use them / Picsum); real photos task pending.
-- si/ta: homepage section labels are hard-coded English; stats band numbers are hard-coded marketing claims (unconfirmed).
+- Product images: all `public/images/*.jpg` are unrelated stock photos; products without a photo show a "Photo coming soon" tile. Real photos task pending.
+- Pack (bundle) curated prices are saved but not charged; the shop shows the item total.
+- Contact form confirms receipt even when no email provider is configured.
+- si/ta: homepage section labels are hard-coded English.
 - PayHere chargebacks (-3) are only audit-logged; order status unchanged.
 - PayHere refund API has no idempotency key; a retried admin refund could double-refund at PayHere (pending `refunds` row is the only guard). Live mode needs the server IP whitelisted by PayHere support.
 - Open: Stripe LKR support / day-1 gateway (ARCHITECTURE.md §12).
 
 ## Last verification
+2026-12-24 — WS-003: typecheck OK, vitest 416/416 (18 new in `truthful-shop.test.ts`), eslint 32 problems (12 errors, same as before the change),
+production build OK for demo and database modes. Playwright on the demo production build: 40 passed, 1 failed, 1 skipped (Stripe placeholder).
+The failure is `storefront.spec.ts` "add to cart opens the drawer", which needs a real database. New `preview.spec.ts`: 15 pages at desktop
+and 375 px (label, no outside pictures, no sideways scroll). Database mode: 26/26 checks against a small read-only stand-in server.
+Not checked: a real Supabase database, a real cart or checkout, the pack-price note in admin.
+
 2026-11-30 — WS-001: typecheck OK, eslint 0 errors, vitest 398/398 (17 new in `play-basket`/`play-hit-test`), Playwright e2e 7/7 (`tests/e2e/play.spec.ts`: entry, stage, tap-add, stepped-pointer drag-add, basket qty/total, reduced-motion, mobile 375px + no overflow), build OK. The e2e webServer ran with `.env.local` Supabase set → it also exercised the real-cart mirror + the Checkout path. Demo browser (:3005): tap-add, basket subtotal (5 items = LKR 9,450), decrement/remove, "preview, not saved", mobile zero overflow. Real phone: dragging to the basket worked (Harsha, 2026-12-23). (`npx playwright install chromium` was run locally.)
 2026-11-29 — PREV-01: typecheck, vitest 374/374 (3 new in `lk-date.test.ts`), build OK, eslint clean on changed files.
 Local demo (:3001): PDP "Add to cart" shows the preview notice, no "Added" state; admin order + /track show the same time.
@@ -144,6 +218,5 @@ Local DB had lost the `@writespace.test` staff logins; `staffprod` recreated fro
 (port 3000 was used by another project).
 
 ## Next recommended task
-AUD-04 — clear cart after order + checkout insert errors (no dependencies) — see
-[docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md). Owner-blocked items unchanged: CUST-06, CUST-09, TASK-NEXT-001d,
-CUST-05 OAuth client. Uncommitted CUST-01–05, 07, 08, NEXT-004c/d, AUD-01, AUD-02 and AUD-03 work still awaits commit approval.
+WS-004 — safe product, price and stock saving (no dependencies), once WS-003 is closed and Harsha approves the start — see
+[TASK_BACKLOG.md](TASK_BACKLOG.md). Owner-blocked items: CUST-06, CUST-09, TASK-NEXT-001d, CUST-05 OAuth client.

@@ -2,14 +2,14 @@
 // stage needs (WS-001). Keeping this server-side avoids shipping the full
 // ProductWithVariants graph to the browser.
 import type { ProductWithVariants } from "@/lib/types";
-import { demoImage } from "@/lib/catalog/demo-image";
 
 export interface StageProduct {
   id: string;
   slug: string;
   name: string;
   brand: string | null;
-  imageUrl: string;
+  /** The product's own photo; null when it has none yet. */
+  imageUrl: string | null;
   variantId: string;
   variantName: string | null;
   priceMinor: number;
@@ -36,13 +36,12 @@ export function toStageProduct(p: ProductWithVariants): StageProduct | null {
   const sorted = [...variants].sort((a, b) => a.price_minor - b.price_minor);
   const primary = sorted.find((v) => (variantAvailable(v) ?? 1) > 0) ?? sorted[0];
   const available = variantAvailable(primary);
-  const img = p.images?.[0]?.url ?? demoImage(p.id);
   return {
     id: p.id,
     slug: p.slug,
     name: p.name,
     brand: p.brand,
-    imageUrl: img,
+    imageUrl: p.images?.[0]?.url ?? null,
     variantId: primary.id,
     variantName: primary.name,
     priceMinor: primary.price_minor,

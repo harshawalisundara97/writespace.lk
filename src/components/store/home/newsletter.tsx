@@ -6,6 +6,8 @@ import { Mail, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { subscribeNewsletter } from "@/lib/newsletter";
 
+// Not shown anywhere yet: sign-ups are not saved and no code is sent. AUD-13 adds that,
+// and must replace the "10% off" wording with a real offer before this returns (WS-003).
 export function Newsletter() {
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);

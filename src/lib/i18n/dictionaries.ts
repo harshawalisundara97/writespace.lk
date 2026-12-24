@@ -4,6 +4,7 @@
 import type { Locale } from "./config";
 
 export const en = {
+  "preview.label": "Preview — sample products and prices",
   "nav.menu": "Menu",
   "nav.deals": "Deals",
   "nav.schoolPacks": "School packs",
@@ -67,6 +68,7 @@ export type MessageKey = keyof typeof en;
 export type Messages = Partial<Record<MessageKey, string>>;
 
 export const si: Messages = {
+  "preview.label": "පෙරදසුන — නියැදි නිෂ්පාදන සහ මිල ගණන්",
   "nav.menu": "මෙනුව",
   "nav.deals": "දීමනා",
   "nav.schoolPacks": "පාසල් පැකේජ",
@@ -127,6 +129,7 @@ export const si: Messages = {
 };
 
 export const ta: Messages = {
+  "preview.label": "முன்னோட்டம் — மாதிரிப் பொருட்களும் விலைகளும்",
   "nav.menu": "பட்டி",
   "nav.deals": "சலுகைகள்",
   "nav.schoolPacks": "பள்ளித் தொகுப்புகள்",

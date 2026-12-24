@@ -1,6 +1,6 @@
 // Pure, client-safe helpers for the admin bundle builder (search picker +
-// live pricing preview). Pricing mirrors `bundlePricing` in
-// lib/catalog/bundles.ts so the preview matches what the storefront shows.
+// live pricing preview). The shop shows and charges the items total (`bundlePricing` in
+// lib/catalog/bundles.ts); the curated price here is saved but not used yet (WS-003).
 import type { ProductWithVariants } from "@/lib/types";
 
 export interface DraftItem { product_id: string; variant_id: string; quantity: string }

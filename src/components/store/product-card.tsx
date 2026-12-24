@@ -10,21 +10,7 @@ import { useCart } from "@/components/cart/cart-provider";
 import { useQuickView } from "@/components/store/quick-view";
 import { useWishlist } from "@/components/store/wishlist-provider";
 import { cn } from "@/lib/utils";
-import { demoImage } from "@/lib/catalog/demo-image";
-
-const GRADIENTS = [
-  "from-[#ffd9cf] to-[#ffb3a0]",
-  "from-[#d7d4ff] to-[#b3aef0]",
-  "from-[#cdeee6] to-[#9fe0d0]",
-  "from-[#ffe9bd] to-[#ffcf7a]",
-  "from-[#e9e2d6] to-[#d6c8b2]",
-];
-
-function hashIndex(id: string, mod: number) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return h % mod;
-}
+import { ProductPhoto } from "@/components/store/product-photo";
 
 export function ProductCard({ product, index = 0 }: { product: ProductWithVariants; index?: number }) {
   const cart = useCart();
@@ -43,10 +29,6 @@ export function ProductCard({ product, index = 0 }: { product: ProductWithVarian
   const soldOut = available <= 0;
   const currency = primary?.currency ?? "LKR";
   const img = product.images?.[0];
-  // Real image when present, otherwise a stable on-theme demo photo so cards
-  // never fall back to a bare letter placeholder.
-  const imgUrl = img?.url ?? demoImage(product.id);
-  const grad = GRADIENTS[hashIndex(product.id, GRADIENTS.length)];
 
   const wishItem = {
     productId: product.id, slug: product.slug, name: product.name, brand: product.brand,
@@ -78,12 +60,7 @@ export function ProductCard({ product, index = 0 }: { product: ProductWithVarian
     >
       <Link href={`/products/${product.slug}`} className="block">
         <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-line bg-paper-2">
-          {/* image / placeholder */}
-          <div
-            className={cn("absolute inset-0 bg-gradient-to-br transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-105", grad)}
-            style={{ backgroundImage: `url(${imgUrl})`, backgroundSize: "cover", backgroundPosition: "center" }}
-          >
-          </div>
+          <ProductPhoto url={img?.url} className="transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-105" />
 
           {/* badges */}
           <div className="absolute left-3 top-3 flex flex-col gap-1.5">
@@ -124,7 +101,7 @@ export function ProductCard({ product, index = 0 }: { product: ProductWithVarian
         <div className="mt-3 space-y-1">
           {product.brand && <p className="text-xs uppercase tracking-wide text-ink-soft">{product.brand}</p>}
           <h3 className="line-clamp-1 font-medium text-ink">{product.name}</h3>
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-2">
             <span className="font-semibold text-ink">{formatMoney(price, currency)}</span>
             {onSale && <span className="text-sm text-ink-soft line-through">{formatMoney(compareAt!, currency)}</span>}
           </div>

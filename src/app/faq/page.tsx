@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/i18n/seo-server";
 import { ContentPage, ContentSection } from "@/components/store/content-page";
+import { DAMAGE_REPORT_DAYS, DELIVERY_TIMES_TEXT, RETURN_DAYS } from "@/lib/store-policy";
 
 const META: Metadata = {
   title: "FAQ",
@@ -32,7 +33,7 @@ export default function FaqPage() {
     <ContentPage
       title="Frequently asked questions"
       intro="Quick answers about our stationery, ordering, delivery and more. Can't find what you need? Head to our contact page."
-      updated="12 November 2026"
+      updated="24 December 2026"
     >
       <ContentSection heading="Orders & payment">
         <FaqList
@@ -49,7 +50,7 @@ export default function FaqPage() {
             },
             {
               q: "What payment methods do you accept?",
-              a: "We accept major credit and debit cards through our secure checkout. All prices are shown in Sri Lankan Rupees (LKR).",
+              a: "Cash on delivery: you pay the courier in cash when your order arrives. Any cash handling fee is shown at checkout before you place the order. Cash on delivery may not be available for very large orders or in every district. All prices are shown in Sri Lankan Rupees (LKR).",
             },
             {
               q: "Can I change or cancel my order after placing it?",
@@ -111,14 +112,14 @@ export default function FaqPage() {
           items={[
             {
               q: "Where do you deliver?",
-              a: "We deliver island-wide across Sri Lanka. Delivery times and charges depend on your location and are shown at checkout.",
+              a: "We deliver island-wide across Sri Lanka. Standard delivery is one flat charge wherever you live, shown at checkout.",
             },
             {
               q: "How long does delivery take?",
               a: (
                 <>
-                  Most orders arrive within a few working days. See our{" "}
-                  <a href="/shipping">shipping page</a> for current timeframes and charges.
+                  Once dispatched, allow {DELIVERY_TIMES_TEXT}. See our{" "}
+                  <a href="/shipping">shipping page</a> for the details.
                 </>
               ),
             },
@@ -143,7 +144,7 @@ export default function FaqPage() {
               q: "What is your returns policy?",
               a: (
                 <>
-                  Most items can be returned within 14 days of delivery, subject to conditions. See
+                  Most items can be returned within {RETURN_DAYS} days of delivery, subject to conditions. See
                   our <a href="/returns">returns &amp; refunds page</a> for the full details.
                 </>
               ),
@@ -152,7 +153,7 @@ export default function FaqPage() {
               q: "My item arrived damaged or faulty — what do I do?",
               a: (
                 <>
-                  Contact us within 7 days of delivery with your order number and a photo, and
+                  Contact us within {DAMAGE_REPORT_DAYS} days of delivery with your order number and a photo, and
                   we&apos;ll arrange a free replacement or full refund. See{" "}
                   <a href="/returns">returns &amp; refunds</a>.
                 </>
@@ -162,8 +163,8 @@ export default function FaqPage() {
               q: "How can I get in touch?",
               a: (
                 <>
-                  Use our <a href="/contact">contact page</a> to send an enquiry, or reach us by
-                  email, phone or WhatsApp using the details in the footer.
+                  Use our <a href="/contact">contact page</a> to send an enquiry. It also lists any
+                  other ways to reach us.
                 </>
               ),
             },

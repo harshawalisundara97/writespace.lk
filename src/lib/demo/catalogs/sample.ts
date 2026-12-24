@@ -88,7 +88,7 @@ const banners: Banner[] = [
   { id: "b2", title: "New journals just landed", image_url: null, link_url: "/products/a5-dotted-notebook", placement: "home_hero", position: 2 },
   { id: "b3", title: "Free delivery over LKR 5,000", image_url: null, link_url: "/promotions", placement: "promo_strip", position: 1 },
   { id: "b4", title: "Festive Season Sale — up to 40% off desk goods", image_url: null, link_url: "/promotions", placement: "home_ad", position: 1 },
-  { id: "b5", title: "Build your own bundle & save", image_url: null, link_url: "/bundles", placement: "home_ad", position: 2 },
+  { id: "b5", title: "Ready-made packs for school and office", image_url: null, link_url: "/bundles", placement: "home_ad", position: 2 },
   { id: "b6", title: "New arrivals every week", image_url: null, link_url: "/products?sort=newest", placement: "home_ad", position: 3 },
 ];
 

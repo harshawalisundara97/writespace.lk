@@ -2,7 +2,6 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasSupabase } from "@/lib/env";
-import { demoProductReviews } from "@/lib/demo/data";
 import { REVIEW_MEDIA_BUCKET } from "@/lib/reviews/media";
 import type { ReviewView } from "@/lib/reviews/types";
 
@@ -18,7 +17,8 @@ export async function signReviewPhotos(paths: string[]): Promise<Map<string, str
 }
 
 export async function getProductReviews(productId: string): Promise<ReviewView[]> {
-  if (!hasSupabase()) return demoProductReviews(productId);
+  // The public preview shows no sample reviews to shoppers (WS-003); staff moderation still does.
+  if (!hasSupabase()) return [];
   const supabase = await createClient();
   const [{ data }, { data: { user } }] = await Promise.all([
     supabase

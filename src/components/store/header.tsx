@@ -7,10 +7,11 @@ import { motion, AnimatePresence } from "motion/react";
 import { useCart } from "@/components/cart/cart-provider";
 import { useWishlist } from "@/components/store/wishlist-provider";
 import { SearchBox } from "@/components/store/search-box";
+import { PreviewLabel } from "@/components/store/preview-label";
 import type { Category } from "@/lib/types";
 import { useI18n, LanguageSwitcher } from "@/components/i18n/i18n-provider";
 
-export function Header({ categories }: { categories: Category[] }) {
+export function Header({ categories, preview }: { categories: Category[]; preview?: boolean }) {
   const cart = useCart();
   const wishlist = useWishlist();
   const { t } = useI18n();
@@ -31,6 +32,7 @@ export function Header({ categories }: { categories: Category[] }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur-md">
+      <PreviewLabel preview={preview} />
       <div className="ws-container flex h-16 items-center gap-4">
         <button className="lg:hidden" aria-label={t("nav.menu")} onClick={() => setMenuOpen((v) => !v)}>
           {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}

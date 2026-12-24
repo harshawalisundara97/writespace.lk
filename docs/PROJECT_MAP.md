@@ -46,7 +46,7 @@ Stack: Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres/Auth/Sto
 | `payments/` | `provider.ts` (interface), `stripe.ts`, `payhere.ts` + `payhere-checkout.ts` (redirect + notify verify) + `payhere-refund.ts` (Merchant API OAuth + refund), `order-payment.ts` (shared markPaid/markFailed), `index.ts` (checkout selector + `paymentProviderByName` for refunds) |
 | `orders/` | `state-machine.ts` (status transitions), `number.ts`, `tracking.ts` + `track-actions.ts` (guest `/track`) |
 | `auth/` | `guards.ts` (`requirePerm`), `permissions.ts` (permission registry + staff guards), `user.ts`, `actions.ts` |
-| `catalog/` | `queries.ts`, `search-action.ts`, `specs.ts` (spec fields/filters), `pricing-tiers.ts` (bulk pricing), `bundles.ts`, `variant-color.ts`, `demo-image.ts` |
+| `catalog/` | `queries.ts`, `search-action.ts`, `specs.ts` (spec fields/filters), `pricing-tiers.ts` (bulk pricing), `bundles.ts`, `variant-color.ts` |
 | `cart/` | `actions.ts`, `summary.ts`, `clear.ts` (post-order clear), `abandoned.ts` + `unsubscribe-actions.ts` (abandoned-cart email) |
 | `checkout/` | `actions.ts` (server-recomputed totals, order creation), `delivery.ts`, `cod.ts`, `gift.ts` |
 | `reviews/` | `queries.ts`, `actions.ts`, `types.ts` |
@@ -60,6 +60,7 @@ Stack: Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres/Auth/Sto
 | `account/` | `queries.ts`, `actions.ts`, `wishlist.ts`, `addresses.ts` (address book) |
 | `validation/` | Zod schemas: `checkout.ts`, `product.ts`, `admin.ts`, `address.ts`, `bundle.ts`, `quote.ts` |
 | `demo/data.ts` | In-repo fixtures used when Supabase is not configured |
+| `store-policy.ts` | Return, refund and delivery promises shown to shoppers (one source for every page) |
 | `env.ts`, `types.ts`, `utils.ts`, `newsletter.ts` | Env guard, shared types, helpers |
 
 ## Where to find implementations

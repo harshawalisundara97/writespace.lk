@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/i18n/seo-server";
 import { ContentPage, ContentSection, ContentList } from "@/components/store/content-page";
+import { DELIVERY_TIMES_TEXT } from "@/lib/store-policy";
 
 const META: Metadata = {
   title: "About us",
@@ -53,8 +54,9 @@ export default function AboutPage() {
       <ContentSection heading="Delivered across Sri Lanka">
         <p>
           We deliver to all 25 districts through trusted local courier partners, with tracking on
-          every parcel. Most orders placed before 2:00 PM on a working day are dispatched the same
-          day. See our <a href="/shipping">shipping policy</a> for timeframes and charges.
+          every parcel. Orders placed before 2:00 PM on a working day are usually processed the same
+          day. Once dispatched, allow {DELIVERY_TIMES_TEXT}. See
+          our <a href="/shipping">shipping policy</a> for the details.
         </p>
       </ContentSection>
 
@@ -63,7 +65,7 @@ export default function AboutPage() {
           Ready to stock up? Explore <a href="/products">all products</a> or the{" "}
           <a href="/c/kids-corner">Kids&apos; Corner</a>, and keep an eye on{" "}
           <a href="/promotions">promotions</a> for current offers. Questions about an order or a
-          product? Our contact details are in the footer on every page, and we&apos;re always happy
+          product? Reach us through our <a href="/contact">contact page</a> — we&apos;re always happy
           to help.
         </p>
       </ContentSection>

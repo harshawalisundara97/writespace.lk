@@ -1,6 +1,8 @@
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/i18n/seo-server";
 import { ContentPage, ContentSection, ContentList } from "@/components/store/content-page";
+import { DELIVERY_TIMES } from "@/lib/store-policy";
 
 const META: Metadata = {
   title: "Shipping policy",
@@ -16,7 +18,7 @@ export default function ShippingPage() {
     <ContentPage
       title="Shipping policy"
       intro="How and when we deliver your stationery across Sri Lanka."
-      updated="12 November 2026"
+      updated="24 December 2026"
     >
       <ContentSection heading="Where we deliver">
         <p>
@@ -27,11 +29,9 @@ export default function ShippingPage() {
 
       <ContentSection heading="Delivery timeframes">
         <ContentList
-          items={[
-            <><strong>Colombo & suburbs:</strong> 1–2 working days.</>,
-            <><strong>Other major towns:</strong> 2–4 working days.</>,
-            <><strong>Remote areas:</strong> 3–6 working days.</>,
-          ]}
+          items={DELIVERY_TIMES.map((d) => (
+            <Fragment key={d.area}><strong>{d.area}:</strong> {d.time}.</Fragment>
+          ))}
         />
         <p>
           Timeframes are estimates from the point of dispatch and exclude Sundays and public
@@ -50,8 +50,9 @@ export default function ShippingPage() {
 
       <ContentSection heading="Delivery charges">
         <p>
-          Delivery is charged at checkout based on your location and order weight. Qualifying orders
-          may receive free delivery — any active free-shipping offer is shown on the{" "}
+          Standard delivery is one flat charge for every address in Sri Lanka, shown at checkout
+          before you place your order. Express delivery, where offered, costs extra. Qualifying orders
+          may receive free standard delivery — any active free-shipping offer is shown on the{" "}
           <a href="/promotions">promotions</a> page and applied automatically in the cart.
         </p>
       </ContentSection>

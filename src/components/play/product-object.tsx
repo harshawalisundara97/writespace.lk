@@ -6,19 +6,7 @@ import { Plus } from "lucide-react";
 import { formatMoney } from "@/lib/pricing/money";
 import { isDropHit } from "@/lib/play/hit-test";
 import type { StageProduct } from "@/lib/play/stage";
-
-const GRADIENTS = [
-  "from-[#ffd9cf] to-[#ffb3a0]",
-  "from-[#d7d4ff] to-[#b3aef0]",
-  "from-[#cdeee6] to-[#9fe0d0]",
-  "from-[#ffe9bd] to-[#ffcf7a]",
-  "from-[#e9e2d6] to-[#d6c8b2]",
-];
-function hashIndex(id: string, mod: number) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return h % mod;
-}
+import { ProductPhoto } from "@/components/store/product-photo";
 
 export interface ProductObjectProps {
   product: StageProduct;
@@ -51,7 +39,6 @@ export function ProductObject({ product, index, basketRef, onAdd, onDragActiveCh
   const srx = useSpring(rotateX, { stiffness: 150, damping: 15 });
   const sry = useSpring(rotateY, { stiffness: 150, damping: 15 });
 
-  const grad = GRADIENTS[hashIndex(product.id, GRADIENTS.length)];
   const soldOut = product.available != null && product.available <= 0;
   const onSale = product.compareAtMinor != null && product.compareAtMinor > product.priceMinor;
 
@@ -168,10 +155,7 @@ export function ProductObject({ product, index, basketRef, onAdd, onDragActiveCh
         aria-roledescription="draggable product"
       >
         <div className="relative aspect-square overflow-hidden rounded-3xl border border-line bg-paper-2 shadow-card">
-          <div
-            className={`absolute inset-0 bg-gradient-to-br ${grad}`}
-            style={{ backgroundImage: `url(${product.imageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }}
-          />
+          <ProductPhoto url={product.imageUrl} />
           {onSale && (
             <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-white shadow-card">Sale</span>
           )}
