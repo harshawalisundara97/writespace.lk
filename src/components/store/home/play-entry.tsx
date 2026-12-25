@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { Sparkles, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { isPlayEnabled } from "@/lib/env";
+import { toteShape } from "@/lib/play/tote";
+
+const TOTE = toteShape(0.75, 0.4);
 
 // WS-001: the single homepage entry point into the interactive /play route.
 // Renders nothing unless the feature flag is on, so the homepage is otherwise
@@ -11,23 +14,26 @@ export function PlayEntry() {
     <section className="ws-container mt-16">
       <Link
         href="/play"
-        className="group relative block overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-brand to-accent p-8 text-paper shadow-card transition-transform duration-200 hover:-translate-y-0.5 sm:p-10"
+        className="group relative flex min-h-64 items-center overflow-hidden rounded-3xl bg-[#d5d1ec] p-8 text-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-12"
       >
-        <div className="relative z-10 max-w-xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-paper/20 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
-            <Sparkles className="h-3.5 w-3.5" /> New · Playground
-          </span>
-          <h2 className="mt-4 font-display text-2xl font-semibold sm:text-3xl">
-            Drag-and-drop your way to a full basket
-          </h2>
-          <p className="mt-2 text-sm text-paper/90 sm:text-base">
-            A playful new way to shop — grab products and drop them into your basket. Same cart, same checkout.
-          </p>
-          <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold">
-            Try the playground
+        <div className="relative z-10 max-w-[58%] sm:max-w-md">
+          <h2 className="text-balance font-display text-3xl font-semibold tracking-tight sm:text-4xl">Pack your bag by hand</h2>
+          <p className="mt-3 text-sm text-ink-soft sm:text-base">Drag products into the tote and watch it fill. Same cart, same checkout.</p>
+          <span className="mt-5 inline-flex items-center gap-2 font-semibold">
+            Start packing
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </span>
         </div>
+        <svg
+          aria-hidden viewBox="0 0 320 350"
+          className="absolute -bottom-8 -right-14 h-64 origin-bottom transition-transform duration-500 ease-out motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105 sm:right-10 sm:h-72"
+        >
+          <path d={TOTE.backHandle} fill="none" stroke="#1f1e47" strokeWidth="11" strokeLinecap="round" />
+          <path d={TOTE.lining} fill="#ef5a46" />
+          <path d={TOTE.front} fill="#3f3e86" />
+          <path d={TOTE.hem} fill="none" stroke="#a9a7e6" strokeWidth="1.6" strokeDasharray="5 4" />
+          <path d={TOTE.frontHandle} fill="none" stroke="#5a58b4" strokeWidth="11" strokeLinecap="round" />
+        </svg>
       </Link>
     </section>
   );

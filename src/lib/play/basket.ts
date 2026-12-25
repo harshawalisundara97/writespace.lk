@@ -8,6 +8,8 @@
 //
 // Money stays in integer minor units (LKR cents) — never floats (project rule).
 
+import type { CartLine } from "@/lib/types";
+
 export interface BasketItem {
   variantId: string;
   productId: string;
@@ -57,6 +59,24 @@ export function removeItem(basket: Basket, variantId: string): Basket {
   const next = { ...basket };
   delete next[variantId];
   return next;
+}
+
+/**
+ * The basket as the real cart has it. Lines already on screen keep their place,
+ * so a refresh never reshuffles the bag.
+ */
+export function fromCart(lines: CartLine[], onScreen: Basket = {}): Basket {
+  const cart = new Map(lines.filter((l) => l.quantity > 0).map((l) => [l.variant_id, l]));
+  const ids = [...Object.keys(onScreen).filter((id) => cart.has(id)), ...[...cart.keys()].filter((id) => !(id in onScreen))];
+  return Object.fromEntries(ids.map((id) => {
+    const l = cart.get(id)!;
+    return [id, {
+      variantId: id, productId: l.product_id, slug: l.product_slug, name: l.product_name,
+      variantName: l.variant_name, unitPriceMinor: l.unit_price_minor,
+      currency: onScreen[id]?.currency ?? "LKR", imageUrl: l.image?.url ?? null,
+      quantity: l.quantity, available: l.available,
+    }];
+  }));
 }
 
 /** Lines in insertion order. */

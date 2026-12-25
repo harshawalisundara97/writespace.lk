@@ -1,190 +1,127 @@
 "use client";
 
-import { useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
-import { motion, useMotionValue, useSpring, useReducedMotion, useDragControls } from "motion/react";
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { Plus } from "lucide-react";
-import { formatMoney } from "@/lib/pricing/money";
-import { PhotoPlaceholder } from "@/components/store/photo-placeholder";
-import { isDropHit } from "@/lib/play/hit-test";
+import { ItemArt } from "@/components/play/item-art";
+import type { Point } from "@/lib/play/hit-test";
 import type { StageProduct } from "@/lib/play/stage";
+import { formatMoney } from "@/lib/pricing/money";
 
 export interface ProductObjectProps {
   product: StageProduct;
-  index: number;
-  basketRef: RefObject<HTMLElement | null>;
-  onAdd: (product: StageProduct, origin: { x: number; y: number }) => void;
-  onDragActiveChange?: (active: boolean) => void;
+  /** The product is in the shopper's hand or flying, so its place is empty. */
+  lifted: boolean;
+  onLift: (product: StageProduct, art: HTMLElement, pointer: Point, touch: boolean, pointerId: number) => void;
+  onAdd: (product: StageProduct, art: HTMLElement) => void;
+  /** The + button is hovered or focused: the bag gets ready. */
+  onReady: (ready: boolean) => void;
 }
 
-const MAX_TILT = 12;
-// How long a touch must rest on a card before it becomes draggable. Below this,
-// a touch that moves is treated as a page scroll — so the stage scrolls normally
-// and only a deliberate long-press picks a product up (keeps touch scrolling
-// working; the tap `+` button stays the primary non-drag path).
-const LONG_PRESS_MS = 200;
+// A touch must rest this long before it picks a product up. A touch that moves
+// sooner is a page scroll, so the shelf still scrolls normally.
+const LONG_PRESS_MS = 180;
 const MOVE_CANCEL_PX = 10;
 
-export function ProductObject({ product, index, basketRef, onAdd, onDragActiveChange }: ProductObjectProps) {
-  const reduce = useReducedMotion();
-  const cardRef = useRef<HTMLDivElement>(null);
-  const draggingRef = useRef(false);
-  const dragControls = useDragControls();
-
-  // Long-press state for touch pick-up.
-  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pressStart = useRef<{ x: number; y: number } | null>(null);
-
-  const rotateX = useMotionValue(0);
-  const rotateY = useMotionValue(0);
-  const srx = useSpring(rotateX, { stiffness: 150, damping: 15 });
-  const sry = useSpring(rotateY, { stiffness: 150, damping: 15 });
+export function ProductObject({ product, lifted, onLift, onAdd, onReady }: ProductObjectProps) {
+  const artRef = useRef<HTMLDivElement>(null);
+  const press = useRef<{ timer: ReturnType<typeof setTimeout>; at: Point } | null>(null);
+  const held = useRef(false);
 
   const soldOut = product.available != null && product.available <= 0;
   const onSale = product.compareAtMinor != null && product.compareAtMinor > product.priceMinor;
 
-  function setTilt(e: ReactPointerEvent) {
-    if (reduce || draggingRef.current) return;
-    const el = cardRef.current;
+  // Once a product is in hand the page must not scroll under it. React's touch
+  // listeners are passive, so this one is attached directly.
+  useEffect(() => {
+    const el = artRef.current;
     if (!el) return;
-    const r = el.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5; // -0.5..0.5
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    rotateY.set(px * MAX_TILT * 2);
-    rotateX.set(-py * MAX_TILT * 2);
-  }
-  function resetTilt() {
-    rotateX.set(0);
-    rotateY.set(0);
-  }
+    const hold = (e: TouchEvent) => { if (held.current && e.cancelable) e.preventDefault(); };
+    el.addEventListener("touchmove", hold, { passive: false });
+    return () => {
+      el.removeEventListener("touchmove", hold);
+      if (press.current) clearTimeout(press.current.timer);
+    };
+  }, []);
 
   function clearPress() {
-    if (pressTimer.current != null) {
-      clearTimeout(pressTimer.current);
-      pressTimer.current = null;
-    }
-    pressStart.current = null;
+    if (press.current) clearTimeout(press.current.timer);
+    press.current = null;
   }
 
-  function onPointerDown(e: ReactPointerEvent) {
-    if (soldOut) return;
-    // Let the tap `+` button handle its own press.
-    if ((e.target as HTMLElement).closest("button")) return;
+  function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (soldOut || !e.isPrimary || e.button !== 0) return;
+    const art = e.currentTarget;
+    const at = { x: e.clientX, y: e.clientY };
+    const { pointerId } = e;
+    held.current = false;
     if (e.pointerType === "mouse") {
-      // Mouse: begin dragging immediately.
-      dragControls.start(e);
+      e.preventDefault();
+      onLift(product, art, at, false, pointerId);
       return;
     }
-    // Touch / pen: arm a long-press; a move before it fires = scroll instead.
-    pressStart.current = { x: e.clientX, y: e.clientY };
-    pressTimer.current = setTimeout(() => {
-      pressTimer.current = null;
-      dragControls.start(e);
-    }, LONG_PRESS_MS);
+    clearPress();
+    press.current = {
+      at,
+      timer: setTimeout(() => {
+        press.current = null;
+        held.current = true;
+        onLift(product, art, at, true, pointerId);
+      }, LONG_PRESS_MS),
+    };
   }
 
   function onPointerMove(e: ReactPointerEvent) {
-    setTilt(e);
-    if (pressStart.current && pressTimer.current != null) {
-      const dx = Math.abs(e.clientX - pressStart.current.x);
-      const dy = Math.abs(e.clientY - pressStart.current.y);
-      if (dx > MOVE_CANCEL_PX || dy > MOVE_CANCEL_PX) clearPress();
-    }
-  }
-
-  function cardCentre() {
-    const r = cardRef.current?.getBoundingClientRect();
-    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 0, y: 0 };
-  }
-
-  function handleDragEnd() {
-    draggingRef.current = false;
-    onDragActiveChange?.(false);
-    resetTilt();
-    if (soldOut) return;
-    const zone = basketRef.current?.getBoundingClientRect();
-    const dragged = cardRef.current?.getBoundingClientRect();
-    if (!zone || !dragged) return;
-    const hit = isDropHit(
-      { left: dragged.left, top: dragged.top, right: dragged.right, bottom: dragged.bottom },
-      { left: zone.left, top: zone.top, right: zone.right, bottom: zone.bottom },
-    );
-    if (hit) onAdd(product, cardCentre());
-  }
-
-  function tapAdd() {
-    if (soldOut) return;
-    onAdd(product, cardCentre());
+    const p = press.current;
+    if (p && Math.hypot(e.clientX - p.at.x, e.clientY - p.at.y) > MOVE_CANCEL_PX) clearPress();
   }
 
   return (
-    <div style={{ perspective: 900 }} className="select-none">
-      <motion.div
-        ref={cardRef}
-        drag={!soldOut}
-        dragControls={dragControls}
-        dragListener={false}
-        dragSnapToOrigin
-        dragMomentum={false}
-        dragElastic={0.12}
-        onDragStart={() => {
-          draggingRef.current = true;
-          onDragActiveChange?.(true);
-          clearPress();
-          resetTilt();
-        }}
-        onDragEnd={handleDragEnd}
+    <article className="group flex flex-col items-center text-center">
+      <div
+        ref={artRef}
+        role="group"
+        aria-roledescription="draggable product"
+        aria-label={product.name}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={clearPress}
         onPointerCancel={clearPress}
-        onPointerLeave={() => { clearPress(); resetTilt(); }}
-        whileDrag={reduce ? undefined : { scale: 1.08, zIndex: 60 }}
-        style={{
-          rotateX: reduce ? 0 : srx,
-          rotateY: reduce ? 0 : sry,
-          transformStyle: "preserve-3d",
-          // Allow vertical page scroll to start on a card; a long-press still
-          // picks it up (pointer capture then takes over the gesture).
-          touchAction: "pan-y",
-        }}
-        initial={reduce ? false : { opacity: 0, y: 28 }}
-        whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-40px" }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1], delay: Math.min(index * 0.06, 0.4) }}
-        className={`group relative ${soldOut ? "cursor-not-allowed" : "cursor-grab active:cursor-grabbing"}`}
-        aria-roledescription="draggable product"
+        onContextMenu={(e) => { if (held.current || press.current) e.preventDefault(); }}
+        className={`relative flex h-36 w-full select-none items-end justify-center [-webkit-touch-callout:none] [touch-action:pan-y] sm:h-44 ${soldOut ? "cursor-not-allowed opacity-50" : "cursor-grab"}`}
       >
-        <div className="relative aspect-square overflow-hidden rounded-3xl border border-line bg-paper-2 shadow-card">
-          {product.imageUrl
-            ? <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${product.imageUrl})` }} />
-            : <PhotoPlaceholder className="pb-14" /> /* clear of the + button */}
-          {onSale && (
-            <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-white shadow-card">Sale</span>
-          )}
-          {soldOut && (
-            <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-2.5 py-1 text-xs font-semibold text-paper">Sold out</span>
-          )}
-          {/* tap / keyboard fallback — the accessible way to add without dragging */}
-          {!soldOut && (
-            <button
-              type="button"
-              onClick={tapAdd}
-              aria-label={`Add ${product.name} to basket`}
-              className="absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-ink text-paper shadow-lift transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Plus className="h-5 w-5" />
-            </button>
-          )}
-        </div>
-        <div className="mt-3 space-y-0.5 px-1" style={{ transform: "translateZ(30px)" }}>
-          {product.brand && <p className="text-xs uppercase tracking-wide text-ink-soft">{product.brand}</p>}
-          <h3 className="line-clamp-1 font-medium text-ink">{product.name}</h3>
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-semibold text-ink">{formatMoney(product.priceMinor, product.currency)}</span>
-            {onSale && <span className="text-sm text-ink-soft line-through">{formatMoney(product.compareAtMinor!, product.currency)}</span>}
-          </div>
-        </div>
-      </motion.div>
-    </div>
+        <span aria-hidden className={`absolute -bottom-1.5 h-3 w-24 rounded-[50%] bg-ink/25 blur-[5px] transition duration-300 ${lifted ? "scale-50 opacity-0" : "group-hover:scale-90 group-hover:opacity-60"}`} />
+        <span
+          data-art
+          className={`relative flex h-full max-w-[75%] items-end justify-center ${lifted ? "opacity-0" : "transition-transform duration-300 ease-out motion-safe:group-hover:-translate-y-2 motion-safe:group-hover:-rotate-2"}`}
+        >
+          <ItemArt name={product.name} imageUrl={product.imageUrl} />
+        </span>
+        {(onSale || soldOut) && (
+          <span className={`pointer-events-none absolute left-1 top-0 rounded-full px-2.5 py-1 text-xs font-semibold ${soldOut ? "bg-ink text-paper" : "bg-accent text-ink"}`}>{soldOut ? "Sold out" : "Sale"}</span>
+        )}
+      </div>
+
+      <h3 className="mt-4 line-clamp-2 text-balance text-sm font-medium leading-snug text-ink">{product.name}</h3>
+      <div className="mt-1.5 flex items-center justify-center gap-2">
+        <p className="text-left text-sm leading-tight">
+          <span className="block font-semibold tabular-nums text-ink">{formatMoney(product.priceMinor, product.currency)}</span>
+          {onSale && <span className="block text-xs tabular-nums text-ink-soft line-through">{formatMoney(product.compareAtMinor!, product.currency)}</span>}
+        </p>
+        {!soldOut && (
+          <button
+            type="button"
+            onClick={() => { if (artRef.current) onAdd(product, artRef.current); }}
+            onPointerEnter={(e) => { if (e.pointerType === "mouse") onReady(true); }}
+            onPointerLeave={() => onReady(false)}
+            onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) onReady(true); }}
+            onBlur={() => onReady(false)}
+            aria-label={`Add ${product.name} to bag`}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-ink shadow-card transition-colors hover:bg-ink hover:text-paper focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            <Plus className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+    </article>
   );
 }
