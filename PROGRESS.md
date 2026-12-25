@@ -1,14 +1,10 @@
 # WriteSpace.lk — Progress
 
-## HANDOFF 2026-12-24 — whole-app gap analysis (IN PROGRESS, read this first)
+## HANDOFF 2026-12-24 — whole-app gap analysis (written, waiting for Harsha's review; read this first)
 
 **Request (Harsha):** a complete gap analysis of the whole app, reporting only. No fixes, no source or `TASK_BACKLOG.md` changes, no WS-004, no merge or deploy. The commit and push of this branch were asked for by Harsha on 2026-12-24 so work can continue from another account.
 
-**Done:** code reading, evidence, checks. **Left:**
-1. Write ten documents in `docs/analysis/gap-analysis/` (none exist yet). The original list of ten names was not found in the repo or transcripts. Suggested: 01 summary and state, 02 feature inventory, 03 customer, 04 cart/checkout/payment/orders, 05 admin, 06 database and business logic, 07 security and integrations, 08 responsive/accessibility/SEO/languages, 09 tests and unverified, 10 register and roadmap.
-2. Classify every feature: COMPLETE / PARTIAL / UI ONLY / BROKEN / MISSING / UNVERIFIED / BLOCKED. Each gap needs: ID (`GAP-001`…), feature, problem, evidence, business impact, priority P0–P3, solution, acceptance criteria, dependencies. Cross-reference SEC/BUG/IMP (`docs/AUDIT_2026-11-27.md`), AUD (`docs/AUDIT_FIX_PLAN.md`), T/N/B IDs (`docs/audits/world-class-stationery-ecommerce/07` and `10`), and WS IDs.
-3. Optional: phone/tablet sweep of the live site. It was started but the browser failed to launch, so there are no results.
-4. Report to Harsha: current state, gaps by priority, tested versus unverified.
+**Done 2026-12-25:** the ten documents are in [docs/analysis/gap-analysis/](docs/analysis/gap-analysis/01_SUMMARY_AND_CURRENT_STATE.md) and replace the findings below where they differ. **Next:** Harsha reviews them and decides which WS-003 version to keep. No development task starts before that.
 
 ### State of the code
 - Started from local `main` `966c79e`, which is 2 commits behind GitHub `main` (`adeb13d`).
