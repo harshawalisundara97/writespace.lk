@@ -1,6 +1,6 @@
 # Production database setup
 
-For the real shop. Written 2027-01-01. **Steps 1 to 4 are done on the hosted `writespace` project (2027-01-01), and step 5 except custom SMTP. Continue from there.**
+For the real shop. Written 2027-01-01. **Steps 1 to 4 are done on the hosted `writespace` project (2027-01-01), and so are 5 (except custom SMTP) and 6. Continue with custom SMTP, then step 8.**
 What still blocks launch is in [LAUNCH_BLOCKERS.md](LAUNCH_BLOCKERS.md).
 
 **Never run on production:** `supabase/seed.sql`, `supabase/setup.sql` (sample products, fake orders), `supabase db reset`,
@@ -42,7 +42,7 @@ Do steps 1 to 7 **before** merging to `main`. Merging deploys the live site, and
    - Minimum password length 8 or more, and leaked-password protection if your plan has it.
    - Site URL: the real address. Redirect URLs: that address followed by `/**`.
    - Custom SMTP (for example Resend). Supabase's built-in email is only meant for testing.
-6. **Create the first admin.** Add the owner under Authentication → Users with a strong, unique password. Then run [3_first_admin.sql](../supabase/production/3_first_admin.sql) with that email. It refuses if an admin already exists or the email isn't verified. Add everyone else from Admin → Staff.
+6. **Create the first admin.** *(Done 2027-01-01.)* Add the owner under Authentication → Users with a strong, unique password. Then run [3_first_admin.sql](../supabase/production/3_first_admin.sql) with that email. It refuses if an admin already exists or the email isn't verified. Add everyone else from Admin → Staff.
 7. **Keep this computer unlinked.** The commands above name the project each time, so don't run `supabase link`. That way no everyday command can reach production by accident.
 8. **Move to paid plans:** Supabase Pro, with its spend cap left on, and Vercel Pro. Supabase must be on Pro before real customer data goes in, and ideally before the real catalogue.
 9. **Deploy:** set the [Vercel variables](#vercel-variables) for Production, then merge. Check that the shop, sign-in and `/admin` work.
@@ -119,7 +119,7 @@ What they showed:
 
 - **Hosted `writespace` project (Postgres 17.11):** all 36 applied without errors and all 14 rows were `true`.
 
-Not checked: the shop running against the hosted project, or the first-admin script on it.
+Not checked: the shop running against the hosted project. The first-admin script worked on it, and all 14 rows were still `true` afterwards.
 
 Sixteen links between tables have no index. That's harmless at launch size; add indexes if Supabase's performance advisor flags them.
 

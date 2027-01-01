@@ -23,7 +23,7 @@ Done:
 - The cart refuses unpublished products and switched-off options.
 - Launch documents, database scripts and tests.
 
-Database setup approved by Harsha on 2027-01-01. The database is created and checked. Remaining, in order: Harsha sets up sign-in and the first admin, reviews the pull request, sets the Vercel keys, then merges. No code is left in this task.
+Database setup approved by Harsha on 2027-01-01. The database is created and checked. Remaining, in order: Harsha sets up custom SMTP and the paid plans, reviews the pull request, sets the Vercel keys, then merges. No code is left in this task.
 
 ## After this task
 
@@ -35,4 +35,4 @@ Database setup approved by Harsha on 2027-01-01. The database is created and che
 
 - The code needs migrations `0034`–`0036` in any Supabase database it runs against.
 - Merging to `main` deploys the live site. Without the Supabase keys in Vercel it will show the maintenance page.
-- Waiting for Harsha: sign-in settings and first admin, paid Supabase and Vercel plans, domain, Resend, real products, WS-002 calculator data.
+- Waiting for Harsha: custom SMTP, paid Supabase and Vercel plans, domain, Resend, real products, WS-002 calculator data.

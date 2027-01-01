@@ -22,7 +22,7 @@ Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUC
 | ☑ | Database applied and all 14 verification rows `true` | Done 2027-01-01 |
 | ☑ | Sign-in settings: confirm email, password length, site address (step 5 of the guide) | Done 2027-01-01 |
 | ☐ | Custom SMTP for sign-in emails (step 5 of the guide) | You |
-| ☐ | The first admin (step 6 of the guide) | You |
+| ☑ | The first admin (step 6 of the guide) | Done 2027-01-01. Admin sign-in not tested yet |
 | ☐ | Set the four "before deploying" variables, for Production only | You |
 | ☑ | **No demo mode in production.** With a Supabase variable missing, the site shows a maintenance page and the admin stays shut. The live address still has the old behaviour (open `/admin`, sample data only) until this is deployed | Done, not deployed |
 | ☑ | Functions set to Sydney (`syd1`) in `vercel.json`, next to the database | Done, not deployed |
