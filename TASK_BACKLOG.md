@@ -88,9 +88,9 @@ Do not mark a task `IN PROGRESS` merely because it has been discussed.
 
 ## 3. Project Queue
 
-**Total task IDs created:** 6  
+**Total task IDs created:** 7  
 **Pending tasks:** 4  
-**Current active task:** WS-004 (REVIEW, PR #11, waiting for Harsha)  
+**Current active task:** WS-004 (REVIEW, PR #11, open for the remaining production-readiness work)  
 **Next task:** WS-005 — Launch set-up safety and cash-only setting (PLANNED; WS-002 still waits for client-supplied calculator data. Not to start until WS-004 is closed and Harsha approves the start)
 
 > Add new tasks below in sequential order: `WS-001`, `WS-002`, `WS-003`, etc. Never reuse an ID, including for cancelled tasks.
@@ -449,6 +449,25 @@ Copy this template for every new task. Replace all placeholders with specific in
 ## 5. Completed Tasks
 
 _Move completed tasks here. Preserve their task IDs and completion records._
+
+### WS-007 — Password reset for customers and admins
+
+- **Status:** DONE (approved by Harsha 2027-01-01; on branch `ws-004-safe-product-stock`, PR #11, not merged or deployed)
+- **Priority:** High
+- **Created:** 2027-01-01
+- **Target:** Before launch.
+- **Dependencies:** None for the code. On the hosted project, links work only after the set-up below.
+- **Related areas:** `src/app/forgot-password`, `src/app/reset-password`; `src/components/auth/reset-password-form.tsx`; `src/lib/auth/reset-actions.ts`, `password-reset.ts`; `supabase/templates/recovery.html`
+- **Source:** Audit BUG-04, the reset half of AUD-09. Built at Harsha's request (2027-01-01).
+
+#### Objective
+A customer or admin who forgets their password can set a new one by email.
+
+#### Completion record
+- **Completed:** 2027-01-01
+- **PR / commit:** PR #11 (open), work commit `c6b5306`
+- **Verification:** 582 app tests (13 new), 176 database tests, type check, lint on changed files and production build pass. 21 browser checks on local Supabase: customer and admin resets, sign-in with the new password, old password refused, other devices signed out, and expired, used, replaced and made-up links. Not tested: the hosted project, a deployed site, real email.
+- **Follow-up tasks:** On the hosted project, add the reset email template and custom SMTP (step 5 of [docs/PRODUCTION_DATABASE_SETUP.md](docs/PRODUCTION_DATABASE_SETUP.md)), then do one real reset after deploying. The safe `next` redirect, the other half of AUD-09, is still open.
 
 ### WS-003 — Truthful shop: photos, claims and policies
 

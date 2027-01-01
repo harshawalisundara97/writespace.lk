@@ -10,6 +10,7 @@
 | 1 | WS-003 Truthful shop | Done, merged in PR #8 |
 | 2 | WS-004 Safe product, price and stock saving | Built and tested; PR #11 waits for Harsha's review |
 | 2b | Production security: admin lock, fake and duplicate orders (migrations `0035`, `0036`) | Built and tested; on the same branch and pull request |
+| 2c | WS-007 Password reset | Done, approved 2027-01-01; on the same branch and pull request |
 | 3 | WS-005 Launch set-up safety | Partly built by 2b; not started as a task |
 | 4 | WS-006 Cash order confirmation | Partly built by 2b; not started as a task |
 | 5 | Database, hosting, email, domain, real products | Mostly Harsha's; see [docs/LAUNCH_BLOCKERS.md](docs/LAUNCH_BLOCKERS.md) |
@@ -21,9 +22,10 @@ Done:
 - Admin stays shut, and production shows a maintenance page, when Supabase keys are missing.
 - Least-privilege database access; cash orders placed and cancelled in one step; request limits; phone check.
 - The cart refuses unpublished products and switched-off options.
+- Password reset for customers and admins, approved by Harsha.
 - Launch documents, database scripts and tests.
 
-Database setup approved by Harsha on 2027-01-01. The database is created and checked. Remaining, in order: Harsha sets up custom SMTP and the paid plans, reviews the pull request, sets the Vercel keys, then merges. The password reset flow, added to this branch at Harsha's request, also waits for review.
+Database setup approved by Harsha on 2027-01-01. The database is created and checked. Remaining, in order: Harsha sets up custom SMTP, the reset email template and the paid plans, reviews the pull request, sets the Vercel keys, then merges.
 
 ## After this task
 

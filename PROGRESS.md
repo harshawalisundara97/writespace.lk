@@ -19,7 +19,7 @@ and Resend keys: **not set / unknown**. `vercel.json` exists; production deploy 
   - **Hosted project, 2027-01-01:** was empty (Postgres 17.11); all 36 migrations applied with Harsha's go-ahead and `2_verify.sql` is 14/14 true. The first admin exists. No products or orders. The site isn't connected to it, so admin sign-in is untested.
   - **Next:** custom SMTP, paid plans and Vercel keys (steps 5, 8 and 9 of [docs/PRODUCTION_DATABASE_SETUP.md](docs/PRODUCTION_DATABASE_SETUP.md)), **before** merging. Merging to `main` deploys, so the live site shows the maintenance page until the keys are set.
   - Known facts: the live site's functions run in `iad1` (US East) until this branch is merged (`vercel.json` now sets `syd1`, next to the database); the Vercel plan is Hobby (non-commercial only); `writespace.lk` is not in DNS yet; about $45/month for Supabase Pro + Vercel Pro before tax and usage. Still open: no MFA, no new-order alert for staff, bot service (BotID) only testable on a deployed preview.
-- **Password reset (the reset half of AUD-09): REVIEW, waiting for Harsha.** Built 2027-01-01 on the WS-004 branch at Harsha's request. `/forgot-password` → email → `/reset-password#token_hash=…` → new password → signed out everywhere → sign in. Code: `src/lib/auth/reset-actions.ts`, `password-reset.ts`, `src/components/auth/reset-password-form.tsx`, `supabase/templates/recovery.html`. The token sits after `#`, so it never reaches a server log, and opening the link doesn't use it up. Replies and their timing are the same whether or not an account exists. Tested on local Supabase: 21 browser checks (one-off script), unit tests in `tests/unit/password-reset.test.ts`. **The hosted project needs the email template and custom SMTP first** (step 5 of the setup guide).
+- **Password reset (WS-007): DONE, approved by Harsha 2027-01-01.** In PR #11, not merged or deployed. The token sits after `#` in the emailed link, so it never reaches a server log and opening the link doesn't use it up. **On the hosted project, links need the email template and custom SMTP first** (step 5 of the setup guide). Details: [TASK_BACKLOG.md](TASK_BACKLOG.md) WS-007.
 - **WS-004** (safe product, price and stock saving): built on branch `ws-004-safe-product-stock` 2027-01-01, PR open. Needs migration `0034`. Checked on local Supabase 2027-01-01. Details: [TASK_BACKLOG.md](TASK_BACKLOG.md) WS-004.
 - WS-001 (interactive `/play` drag-and-drop shop, flag `NEXT_PUBLIC_PLAY_ENABLED`): **DONE — closed by Harsha 2026-12-23** after a drag test on a real phone; merged in PR #4 (`49623f2`). The flag is still off on the live site. All six phases — pointer tilt + Framer drag with long-press-to-pick-up on touch, tap/keyboard fallback, 3D basket, scroll-story intro, reduced-motion, demo degradation. New: `src/app/play/`, `src/components/play/*`, `src/lib/play/*`, homepage `PlayEntry`, `tests/e2e/play.spec.ts`; `src/lib/env.ts` flag; `playwright.config.ts` passes the flag. Details: [TASK_BACKLOG.md](TASK_BACKLOG.md) WS-001.
 - RCAT-01 (demo catalogue switch `DEMO_CATALOG`, default `sample`; sample fixtures split out unchanged) verified and committed 2026-11-29. Plan: [docs/REAL_CATALOG_PREVIEW_PLAN.md](docs/REAL_CATALOG_PREVIEW_PLAN.md); RCAT-02 waits for product prices. Real product images (uncommitted): 21 in `public/images/products/`, report in `product-photos/MAPPING_REPORT.md`.
@@ -102,7 +102,7 @@ Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN
 2027-01-01 — Production security (admin lock, `0035`, `0036`, order protection). Run again with `npm test`, `npm run test:db`, `npm run typecheck`, `npm run build`.
 | Check | Result |
 |---|---|
-| App tests (`npm test`) | 569/569 pass |
+| App tests (`npm test`) | 582/582 pass |
 | Database tests (`npm run test:db`, throwaway local Postgres 15, all 36 migrations) | 176/176 pass |
 | Sabotage check: broad grants, no cart lock, no phone lock (on a copy) | all three caught (11, 2, 2 failures) |
 | Type check | OK |
@@ -172,5 +172,5 @@ Local DB had lost the `@writespace.test` staff logins; `staffprod` recreated fro
 (port 3000 was used by another project).
 
 ## Next recommended task
-Harsha: review the WS-004 pull request and set up custom SMTP, the paid plans and the Vercel keys (steps 5, 8 and 9 of the setup guide). Merge last.
+Harsha: review the WS-004 pull request and set up custom SMTP, the reset email template, the paid plans and the Vercel keys (steps 5, 8 and 9 of the setup guide). Merge last.
 After that: AUD-05 onwards in [docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md). Owner-blocked: CUST-06, CUST-09, TASK-NEXT-001d, CUST-05 OAuth client.

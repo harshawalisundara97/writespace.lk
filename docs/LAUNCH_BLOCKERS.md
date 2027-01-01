@@ -26,7 +26,7 @@ Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUC
 | ☐ | Set the four "before deploying" variables, for Production only | You |
 | ☑ | **No demo mode in production.** With a Supabase variable missing, the site shows a maintenance page and the admin stays shut. The live address still has the old behaviour (open `/admin`, sample data only) until this is deployed | Done, not deployed |
 | ☑ | Functions set to Sydney (`syd1`) in `vercel.json`, next to the database | Done, not deployed |
-| ☐ | **Password reset page.** Built and tested on local Supabase 2027-01-01; waiting for Harsha's review | You |
+| ☑ | Password reset page | Done, approved 2027-01-01. Not deployed |
 | ☐ | **Password reset email template** in the hosted project (step 5 of the guide). Without it, reset links don't work | You |
 | ☑ | Adding staff requires a verified email | Done, not deployed |
 
@@ -94,7 +94,7 @@ That's why staff should phone first-time customers.
 
 ### Checks run
 
-2027-01-01, all local: type check, 569 app tests, 176 database tests, lint on changed files (0 errors) and the production build pass.
+2027-01-01, all local: type check, 582 app tests, 176 database tests, lint on changed files (0 errors) and the production build pass.
 On production builds: with no keys `/admin` and `/api/admin/*` return 503; with keys, signed-out visitors and customers are refused.
-In a browser on local Supabase: a cash order, two tabs ordering at once (one order), a bad phone, a draft product, and cancelling twice (stock returned once).
+In a browser on local Supabase: a cash order, two tabs ordering at once (one order), a bad phone, a draft product, and cancelling twice (stock returned once). Password reset: 21 checks for customers and admins.
 Not tested: the shop running against the hosted project, a deployed site, or real email delivery.
