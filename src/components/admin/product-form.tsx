@@ -6,13 +6,11 @@ import { Trash2, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { saveProduct, uploadProductImage } from "@/lib/admin/product-actions";
 import { useToast } from "@/components/admin/toast";
-import { toMinor, toMajor } from "@/lib/pricing/money";
+import { variantPayload, type VariantRow } from "@/lib/admin/product-form-values";
+import { toMajor } from "@/lib/pricing/money";
 import type { Category, ProductWithVariants } from "@/lib/types";
+import type { VariantInput } from "@/lib/validation/product";
 import { SPEC_FIELDS } from "@/lib/catalog/specs";
-
-type VariantRow = {
-  id?: string; sku: string; name: string; price: string; compareAt: string; onHand: string; lowStock: string; is_active: boolean;
-};
 
 function slugify(s: string) {
   return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -49,11 +47,11 @@ export function ProductForm({ product, categories }: { product: ProductWithVaria
           id: v.id, sku: v.sku, name: v.name ?? "",
           price: String(toMajor(v.price_minor)),
           compareAt: v.compare_at_minor != null ? String(toMajor(v.compare_at_minor)) : "",
-          onHand: String(v.inventory?.on_hand ?? 0),
+          onHand: String(v.inventory?.on_hand ?? 0), loadedOnHand: v.inventory?.on_hand ?? 0,
           lowStock: String(v.inventory?.low_stock_threshold ?? 5),
           is_active: v.is_active,
         }))
-      : [{ sku: "", name: "", price: "", compareAt: "", onHand: "0", lowStock: "5", is_active: true }],
+      : [{ sku: "", name: "", price: "", compareAt: "", onHand: "0", loadedOnHand: 0, lowStock: "5", is_active: true }],
   );
 
   function onName(v: string) {
@@ -81,6 +79,12 @@ export function ProductForm({ product, categories }: { product: ProductWithVaria
 
   function submit() {
     setError(null);
+    const rows: VariantInput[] = [];
+    for (const v of variants) {
+      const r = variantPayload(v);
+      if (!r.ok) { setError(r.error); toast(r.error, "error"); return; }
+      rows.push(r.value);
+    }
     const specsPayload: Record<string, string | number> = {};
     for (const f of SPEC_FIELDS) {
       const raw = (specs[f.key] ?? "").trim();
@@ -95,20 +99,16 @@ export function ProductForm({ product, categories }: { product: ProductWithVaria
       name, slug, description, brand,
       category_id: categoryId || null,
       age_group: ageGroup, status, images,
-      seo_title: "", seo_description: "",
       specs: specsPayload,
       price_tiers: tiersPayload,
-      variants: variants.map((v) => ({
-        id: v.id, sku: v.sku, name: v.name,
-        price_minor: toMinor(Number(v.price || 0)),
-        compare_at_minor: v.compareAt ? toMinor(Number(v.compareAt)) : null,
-        on_hand: Number(v.onHand || 0),
-        low_stock_threshold: Number(v.lowStock || 5),
-        is_active: v.is_active,
-      })),
+      variants: rows,
     };
     start(async () => {
-      const res = await saveProduct(payload);
+      let res = await saveProduct(payload);
+      if (res.needsZeroPriceConfirm) {
+        if (!window.confirm(`${res.error}. Customers could order it for free. Save anyway?`)) return;
+        res = await saveProduct(payload, { allowZeroPrice: true });
+      }
       if (res.ok) { toast("Product saved"); router.push("/admin/products"); }
       else { setError(res.error ?? "Save failed"); toast(res.error ?? "Save failed", "error"); }
     });
@@ -209,10 +209,11 @@ export function ProductForm({ product, categories }: { product: ProductWithVaria
       <div>
         <div className="mb-2 flex items-center justify-between">
           <p className="text-sm font-medium">Variants & stock</p>
-          <Button size="sm" variant="outline" onClick={() => setVariants((r) => [...r, { sku: "", name: "", price: "", compareAt: "", onHand: "0", lowStock: "5", is_active: true }])}>
+          <Button size="sm" variant="outline" onClick={() => setVariants((r) => [...r, { sku: "", name: "", price: "", compareAt: "", onHand: "0", loadedOnHand: 0, lowStock: "5", is_active: true }])}>
             <Plus className="h-4 w-4" /> Add variant
           </Button>
         </div>
+        <p className="mb-2 text-xs text-ink-soft">Changing a stock number adds or removes the difference, so orders placed while you edit are kept.</p>
         <div className="space-y-3">
           {variants.map((v, i) => (
             <div key={i} className="grid grid-cols-2 gap-2 rounded-xl border border-line p-3 sm:grid-cols-6">

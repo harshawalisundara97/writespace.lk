@@ -2,23 +2,33 @@
 
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { adjustStock, type StockItem } from "@/lib/admin/stock";
 import { checkPerm } from "@/lib/auth/guards";
 import { productSchema } from "@/lib/validation/product";
 import { normalizeTiers } from "@/lib/catalog/pricing-tiers";
 
-export async function saveProduct(raw: unknown): Promise<{ ok: boolean; id?: string; error?: string }> {
+export async function saveProduct(
+  raw: unknown, opts: { allowZeroPrice?: boolean } = {},
+): Promise<{ ok: boolean; id?: string; error?: string; needsZeroPriceConfirm?: boolean }> {
   const perm = await checkPerm("products:write");
   if (!perm.ok) return perm;
   const ctx = perm.ctx;
   const parsed = productSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid product" };
   const p = parsed.data;
+  const free = p.variants.filter((v) => v.price_minor === 0).map((v) => v.sku);
+  if (free.length && !opts.allowZeroPrice) {
+    return { ok: false, needsZeroPriceConfirm: true, error: `Price is Rs 0 for ${free.join(", ")}` };
+  }
   const db = createAdminClient();
 
   const productRow = {
     name: p.name, slug: p.slug, description: p.description || null, brand: p.brand || null,
     category_id: p.category_id ?? null, age_group: p.age_group, status: p.status,
-    images: p.images, seo_title: p.seo_title || null, seo_description: p.seo_description || null, specs: p.specs, price_tiers: normalizeTiers(p.price_tiers),
+    images: p.images, specs: p.specs, price_tiers: normalizeTiers(p.price_tiers),
+    // Search text is written only when sent; the form has no fields for it.
+    ...(p.seo_title !== undefined ? { seo_title: p.seo_title || null } : {}),
+    ...(p.seo_description !== undefined ? { seo_description: p.seo_description || null } : {}),
   };
 
   let productId = p.id;
@@ -28,34 +38,45 @@ export async function saveProduct(raw: unknown): Promise<{ ok: boolean; id?: str
   } else {
     const { data, error } = await db.from("products").insert(productRow).select("id").single();
     if (error || !data) return { ok: false, error: error?.message ?? "Insert failed" };
-    productId = data.id;
+    productId = data.id as string;
   }
 
-  // Upsert variants + inventory. Remove variants no longer present.
+  // On failure, undo the rows added here so that pressing Save again works.
+  const added: string[] = [];
+  const fail = async (what: string, message: string) => {
+    if (!p.id) await db.from("products").delete().eq("id", productId);
+    else if (added.length) await db.from("product_variants").delete().in("id", added);
+    return { ok: false, error: `${what}: ${message}.${p.id ? " Other changes may have been saved; check and save again." : " The product was not created."}` };
+  };
+
   const keepIds: string[] = [];
+  const stock: StockItem[] = [];
   for (const v of p.variants) {
     const variantRow = {
       product_id: productId, sku: v.sku, name: v.name || null,
       price_minor: v.price_minor, compare_at_minor: v.compare_at_minor ?? null, is_active: v.is_active,
     };
-    let variantId = v.id;
-    if (variantId) {
-      await db.from("product_variants").update(variantRow).eq("id", variantId);
-    } else {
-      const { data } = await db.from("product_variants").insert(variantRow).select("id").single();
-      variantId = data?.id;
-    }
-    if (!variantId) continue;
+    const { data, error } = v.id
+      ? await db.from("product_variants").update(variantRow).eq("id", v.id).eq("product_id", productId).select("id").maybeSingle()
+      : await db.from("product_variants").insert(variantRow).select("id").single();
+    if (error || !data) return fail(v.sku, error?.message ?? "this variant no longer exists");
+    const variantId = data.id as string;
+    if (!v.id) added.push(variantId);
     keepIds.push(variantId);
-    await db.from("inventory").upsert(
-      { variant_id: variantId, on_hand: v.on_hand, low_stock_threshold: v.low_stock_threshold },
+    const { error: lowErr } = await db.from("inventory").upsert(
+      { variant_id: variantId, low_stock_threshold: v.low_stock_threshold },
       { onConflict: "variant_id" },
     );
+    if (lowErr) return fail(v.sku, lowErr.message);
+    if (v.stock_change) stock.push({ variant_id: variantId, change: v.stock_change });
   }
   // Delete removed variants (and their inventory via cascade).
-  if (keepIds.length) {
-    await db.from("product_variants").delete().eq("product_id", productId).not("id", "in", `(${keepIds.join(",")})`);
-  }
+  const { error: delErr } = await db.from("product_variants").delete().eq("product_id", productId).not("id", "in", `(${keepIds.join(",")})`);
+  if (delErr) return fail("Removed variants", delErr.message);
+
+  // Stock goes last, in one step, so a retry after any earlier error can't apply it twice.
+  const stocked = await adjustStock(db, stock, ctx.userId, "Product page edit");
+  if (!stocked.ok) return fail("Stock", stocked.error);
 
   await db.from("audit_logs").insert({
     actor: ctx.userId, action: p.id ? "product.update" : "product.create",

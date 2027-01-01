@@ -11,6 +11,7 @@ against a **local Supabase** (config added in `c41f981`). Production Supabase, S
 and Resend keys: **not set / unknown**. `vercel.json` exists; production deploy status: **unknown — confirm**.
 
 ## Current task
+- **WS-004** (safe product, price and stock saving): built on branch `ws-004-safe-product-stock` 2027-01-01, not committed. Needs migration `0034`. Local Supabase check still to run. Details: [TASK_BACKLOG.md](TASK_BACKLOG.md) WS-004.
 - WS-001 (interactive `/play` drag-and-drop shop, flag `NEXT_PUBLIC_PLAY_ENABLED`): **DONE — closed by Harsha 2026-12-23** after a drag test on a real phone; merged in PR #4 (`49623f2`). The flag is still off on the live site. All six phases — pointer tilt + Framer drag with long-press-to-pick-up on touch, tap/keyboard fallback, 3D basket, scroll-story intro, reduced-motion, demo degradation. New: `src/app/play/`, `src/components/play/*`, `src/lib/play/*`, homepage `PlayEntry`, `tests/e2e/play.spec.ts`; `src/lib/env.ts` flag; `playwright.config.ts` passes the flag. Details: [TASK_BACKLOG.md](TASK_BACKLOG.md) WS-001.
 - RCAT-01 (demo catalogue switch `DEMO_CATALOG`, default `sample`; sample fixtures split out unchanged) verified and committed 2026-11-29. Plan: [docs/REAL_CATALOG_PREVIEW_PLAN.md](docs/REAL_CATALOG_PREVIEW_PLAN.md); RCAT-02 waits for product prices. Real product images (uncommitted): 21 in `public/images/products/`, report in `product-photos/MAPPING_REPORT.md`.
 - PREV-01 (live-preview fixes: demo add-to-cart notice, Sri Lanka times, reminder link → `/checkout`) verified locally 2026-11-29; committed on branch `fix/prev-01-live-preview` 2026-11-30 (PR pending). Real product photos: separate task, not started.
@@ -55,7 +56,7 @@ Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN
 - TASK-NEXT-010d native-speaker review of si/ta strings (human task).
 - CUST-05: owner creates the Google OAuth client (steps in the plan's CUST-05 notes), then one real Google sign-in.
 - CUST-06, 09 (see customer enhancements plan; both wait on owner decisions); CUST-01 synonym wording needs owner/native review.
-- Launch setup: production Supabase (run migrations `0001`–`0033` or `supabase/setup.sql`; keep Auth "Confirm email" ON — CUST-04 relies on it), `RESEND_API_KEY` + `ORDER_EMAIL_FROM`, payment keys, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`/`UNSUBSCRIBE_SECRET`, persistent deploy.
+- Launch setup: production Supabase (run migrations `0001`–`0034` or `supabase/setup.sql`; keep Auth "Confirm email" ON — CUST-04 relies on it), `RESEND_API_KEY` + `ORDER_EMAIL_FROM`, payment keys, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`/`UNSUBSCRIBE_SECRET`, persistent deploy.
 
 ## Decisions
 - Money = integer minor units (LKR cents); format only at display.

@@ -253,7 +253,7 @@ Replace the random photos with a neutral "photo coming soon" tile. Remove or cor
 
 ### WS-004 — Safe product, price and stock saving
 
-- **Status:** PLANNED
+- **Status:** IN PROGRESS — built on branch `ws-004-safe-product-stock` (2027-01-01), not committed. Left: run step 6 on local Supabase, then Harsha's review.
 - **Priority:** Critical
 - **Created:** 2026-12-22
 - **Target:** Before opening with cash on delivery (step 2 of 4).
@@ -299,14 +299,14 @@ Treat stock as a change (plus or minus), applied in one database step that also 
 6. Check on local Supabase: edit a product while an order is placed.
 
 #### Acceptance criteria
-- [ ] An order placed while a product is being edited is still reflected in the stock after saving.
-- [ ] Every stock change has a history entry with the staff member and reason.
-- [ ] Saving a product without touching the search text keeps it.
-- [ ] A blank price is refused; Rs 0 is saved only after confirmation.
-- [ ] A CSV with blank, "1,200", negative and text cells changes only the valid values and lists the rest.
-- [ ] Stock cannot be set below the held amount.
-- [ ] Back-in-stock emails still go out when stock returns.
-- [ ] The schema matches in the migration and `setup.sql`; relevant tests and validation pass.
+- [x] An order placed while a product is being edited is still reflected in the stock after saving.
+- [x] Every stock change has a history entry with the staff member and reason.
+- [x] Saving a product without touching the search text keeps it.
+- [x] A blank price is refused; Rs 0 is saved only after confirmation.
+- [x] A CSV with blank, "1,200", negative and text cells changes only the valid values and lists the rest.
+- [x] Stock cannot be set below the held amount.
+- [x] Back-in-stock emails still go out when stock returns.
+- [x] The schema matches in the migration and `setup.sql`; relevant tests and validation pass.
 
 #### Risks / notes
 - **Do not use CSV import on the live catalogue until this is done.**
@@ -318,6 +318,12 @@ Treat stock as a change (plus or minus), applied in one database step that also 
 - **PR / commit:** —
 - **Verification:** —
 - **Follow-up tasks:** —
+
+#### Verification (2027-01-01)
+- Migration `0034_adjust_stock.sql` and `setup.sql` were loaded into two throwaway Postgres 15 databases: a sale during editing is kept, each change is recorded with staff and reason, stock can't go below held units, visitors can't call the function, and 40 simultaneous changes add up.
+- Browser (stand-in for the database API): product form, inventory page and CSV import.
+- Not run: real Supabase (Docker was off) and real back-in-stock emails (tested with a fake sender).
+- CSV rules: blank cell = no change; a stock number sets the exact count; a SKU can't be moved to another product; the first row of a product sets its details.
 
 ### WS-005 — Launch set-up safety and cash-only setting
 

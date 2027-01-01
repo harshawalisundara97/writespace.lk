@@ -9,7 +9,7 @@ export default async function AdminInventoryPage() {
   const [rows, demand] = await Promise.all([getAdminInventory(), getStockAlertDemand()]);
   return (
     <div className="space-y-6">
-      <PageHeader title="Inventory" description="Stock on hand across every variant. Edit a value and save to adjust." />
+      <PageHeader title="Inventory" description="Stock on hand across every variant. Edit a value, give a reason and save. Only the difference is applied, so orders placed meanwhile are kept." />
       {demand.length > 0 && (
         <Card>
           <h2 className="font-medium">Back-in-stock requests</h2>
