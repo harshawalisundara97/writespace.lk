@@ -27,14 +27,13 @@ Do steps 1 to 7 **before** merging to `main`. Merging deploys the live site, and
    npx supabase login
    ```
    ```bash
-   npx supabase link --project-ref YOUR-PROJECT-REF
+   npx supabase db push --remote=yjkcrqkumxttgvnzgypg --dry-run
    ```
    ```bash
-   npx supabase db push --dry-run
+   npx supabase db push --remote=yjkcrqkumxttgvnzgypg
    ```
-   ```bash
-   npx supabase db push
-   ```
+
+   `yjkcrqkumxttgvnzgypg` is the `writespace` project. **Without `--remote`, this tool (3.8.0) uses the local database.** If it asks for the database password, type it in the terminal only.
 
    If one fails, stop. Earlier migrations stay applied, so fix the cause before running it again. On a project with no data yet, starting over with a new project is simplest.
 4. **Verify.** Run [2_verify.sql](../supabase/production/2_verify.sql). All 14 rows must be `true`.
@@ -44,11 +43,7 @@ Do steps 1 to 7 **before** merging to `main`. Merging deploys the live site, and
    - Site URL: the real address. Redirect URLs: that address followed by `/**`.
    - Custom SMTP (for example Resend). Supabase's built-in email is only meant for testing.
 6. **Create the first admin.** Add the owner under Authentication → Users with a strong, unique password. Then run [3_first_admin.sql](../supabase/production/3_first_admin.sql) with that email. It refuses if an admin already exists or the email isn't verified. Add everyone else from Admin → Staff.
-7. **Unlink** so later commands on this computer can't reach production:
-
-   ```bash
-   npx supabase unlink
-   ```
+7. **Keep this computer unlinked.** The commands above name the project each time, so don't run `supabase link`. That way no everyday command can reach production by accident.
 8. **Move to paid plans:** Supabase Pro, with its spend cap left on, and Vercel Pro. Supabase must be on Pro before real customer data goes in, and ideally before the real catalogue.
 9. **Deploy:** set the [Vercel variables](#vercel-variables) for Production, then merge. Check that the shop, sign-in and `/admin` work.
 10. **Before opening,** in Admin: add categories, products and stock; set delivery fees, support email, phone and address; then turn on cash on delivery. It is **off** until you do, and checkout takes no orders.
