@@ -2,13 +2,13 @@
 
 Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUCTION_DATABASE_SETUP.md).
 
-**Verdict:** the database design is ready to be created once you approve it. The shop is **not** ready for real orders.
+**Verdict:** the database is ready to be created once you approve it. The admin lock and order protection are built and tested locally, not deployed. The shop is **not** ready for real orders: see sections 2 and 3.
 
 ## 1. Required before database creation
 
 | | Item | Who |
 |---|---|---|
-| ☐ | Approve migration 0035. Without it, a new project refuses every query | You |
+| ☐ | Approve the 36 migrations, including 0035 (access) and 0036 (orders). Without them a new project refuses every query and every order | You |
 | ☐ | Approve Singapore (`ap-southeast-1`). It can't be changed later | You |
 | ☐ | Approve Supabase Pro. Free pauses when idle and has no backups | You |
 
@@ -17,25 +17,27 @@ Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUC
 | | Item | Who |
 |---|---|---|
 | ☐ | Move off Vercel Hobby. The team is on it, and [Vercel's terms](https://vercel.com/legal/terms) allow it only for personal or non-commercial use | You |
-| ☐ | Review and merge the WS-004 pull request, then the changes from this review | You |
-| ☐ | Database applied and all 12 verification rows `true` | You, with the guide |
+| ☐ | Review and merge the WS-004 pull request, which also carries the changes from this review. **Merging to `main` deploys the live site, and until the Supabase variables are set it will show a maintenance page instead of today's preview** | You |
+| ☐ | Database applied and all 14 verification rows `true` | You, with the guide |
 | ☐ | Set the four "before deploying" variables, for Production only | You |
-| ☐ | **Refuse to run in demo mode in production.** If the Supabase variables are missing, the site silently shows sample products and **opens `/admin` to everyone**. The live address does this today, with sample data only | Code |
+| ☑ | **No demo mode in production.** With a Supabase variable missing, the site shows a maintenance page and the admin stays shut. The live address still has the old behaviour (open `/admin`, sample data only) until this is deployed | Done, not deployed |
 | ☐ | Add `"regions": ["sin1"]` to `vercel.json` with the database | Code |
 | ☐ | **Password reset page.** The reset email leads to the sign-in page, where there is nowhere to enter a new password. An admin who forgets theirs is locked out | Code |
-| ☐ | Use email verification as a condition for adding staff (see Admin accounts) | Code |
+| ☑ | Adding staff requires a verified email | Done, not deployed |
 
 ## 3. Required before accepting real customer orders
 
 | | Item | Who |
 |---|---|---|
-| ☐ | **Fake-order protection.** There is none today (see below) | Code + you |
-| ☐ | **Duplicate-order protection** (see below) | Code |
+| ☑ | **Fake-order protection** (see below) | Done, not deployed |
+| ☐ | Phone each first-time customer before packing. Made-up orders with a real-looking number can still get through | You |
+| ☐ | Decide on a bot-check service (Vercel BotID). It can only be tested on a deployed preview | Both |
+| ☑ | **Duplicate-order protection** (see below) | Done, not deployed |
 | ☐ | A domain. `writespace.lk` doesn't currently resolve, and order emails are set to come from it | You |
 | ☐ | Email: verify the domain in Resend, set the variables, and receive a real test order email and contact message | You |
 | ☐ | Alert staff about new orders. Nothing does today; someone must watch the admin | Code |
 | ☐ | Real products, photos, stock, fees, contact details and policies; then turn on cash on delivery | You |
-| ☐ | Limit what staff can see and change directly (see Admin accounts). Not urgent while you are the only admin | Code |
+| ☑ | Staff can no longer read or change data around the server (see Admin accounts) | Done, not deployed |
 | ☐ | Full rehearsal on the live site: order, stock drop, pack, ship, deliver, cancel, restock | Both |
 | ☐ | Restore a backup once, to prove it works | You |
 
@@ -60,33 +62,34 @@ Don't use promotions yet: shoppers can't load them from a real database, so code
 
 An order still succeeds if its email fails. "Accepted" means the email service took it, not that it reached the inbox.
 
-### Fake orders, duplicates and limits: investigated, not built
+### Fake orders, duplicates and limits: built
 
-| Area | Today |
+| Area | Now |
 |---|---|
-| Server checks | Good: prices, stock, delivery, district, fee and order limit are all recalculated on the server |
-| Rate limits | None on checkout, contact, quotes, stock alerts or order tracking |
-| Bot check | Hidden trap field on contact and quotes only; none on checkout |
-| Phone | Any 7–20 characters, so "aaaaaaa" passes. This is the number the courier needs |
-| Stock | A cash order takes stock immediately, so fake orders can empty the shop |
-| Email abuse | Each order emails any address typed in |
-| Double submission | The button disables, but the server makes a new order key on every attempt. Two simultaneous requests can make two orders |
-| Order tracking | Order numbers have only 9,000 endings a day and guesses aren't limited, though the matching email or phone is also needed |
+| Server checks | Prices, stock, delivery, district, fee and order limit are all recalculated on the server; draft products can't be added to a cart or ordered |
+| Rate limits | Per visitor on checkout, contact, quotes, stock alerts, order tracking, sign-in, sign-up and password reset; most also per email or order number |
+| Cash orders | At most 5 a day for one phone number and 5 for one email |
+| Bot check | Checkout needs a signed page opened with that cart, and can't be sent within 1.5 seconds; hidden trap fields on checkout, contact and quotes |
+| Phone | Must be a valid Sri Lankan number, saved in one form |
+| Stock | Order and stock change together or not at all; stock can't go below zero |
+| Double submission | One order per checkout page and per cart, enforced in the database |
+| Order tracking | Guesses are limited; cash order numbers have 900,000 endings a day |
 
-**Recommended before launch:** Sri Lankan phone validation; one order key per checkout attempt, enforced by the database's existing unique rule;
-limits per visitor and per phone; a bot check on checkout; and staff phoning to confirm each first-time order before packing.
+Still true: a cash order takes stock immediately and emails the address typed in, so someone patient can place a few fake orders within the limits.
+That's why staff should phone first-time customers.
 
 ### Admin accounts
 
 - No page or request lets someone make themselves admin. Every admin action checks permission on the server.
 - The first admin is now created by a script that requires a verified email and runs only once.
-- **Adding staff** matches on email without checking it is verified. Someone could register a colleague's address first.
-- **Any** staff member can read all orders and customer details through the database API, whatever permissions they have.
-- Staff with order permission can change an order's total that way too, with no audit record.
-- Prices of **draft** products are readable by anyone who queries the database API. Don't store secret launch prices there.
+- **Adding staff** needs an account with a verified email, so nobody can register a colleague's address first.
+- Staff and admins have no extra direct database access: everything goes through the server, which checks permission and writes the audit log.
+- Draft products, staff notes, roles and account locks are hidden from the public database API.
 - No two-step sign-in. Use a long, unique password.
 
 ### Checks run
 
-Type check, 484 unit tests, lint on changed files (0 errors) and the production build pass, as do the local database access checks.
-Not tested: real Supabase, real email delivery, or a browser order on a live database.
+2027-01-01, all local: type check, 569 app tests, 176 database tests, lint on changed files (0 errors) and the production build pass.
+On production builds: with no keys `/admin` and `/api/admin/*` return 503; with keys, signed-out visitors and customers are refused.
+In a browser on local Supabase: a cash order, two tabs ordering at once (one order), a bad phone, a draft product, and cancelling twice (stock returned once).
+Not tested: a hosted Supabase project, a deployed site, or real email delivery.

@@ -19,7 +19,7 @@ What still blocks launch is in [LAUNCH_BLOCKERS.md](LAUNCH_BLOCKERS.md).
 
 1. **Create** an empty project with the settings above. Don't add tables by hand.
 2. **Check it is empty.** In the SQL Editor run [1_check_empty.sql](../supabase/production/1_check_empty.sql). All rows must be `true`.
-3. **Apply the migrations** from a clean checkout of the approved `main`. The second-to-last command only lists what would run: expect exactly `0001` to `0035`.
+3. **Apply the migrations** from a clean checkout of the approved `main`. The second-to-last command only lists what would run: expect exactly `0001` to `0036`.
 
    ```bash
    npx supabase login
@@ -35,7 +35,7 @@ What still blocks launch is in [LAUNCH_BLOCKERS.md](LAUNCH_BLOCKERS.md).
    ```
 
    If one fails, stop. Earlier migrations stay applied, so fix the cause before running it again. On a project with no data yet, starting over with a new project is simplest.
-4. **Verify.** Run [2_verify.sql](../supabase/production/2_verify.sql). All 12 rows must be `true`.
+4. **Verify.** Run [2_verify.sql](../supabase/production/2_verify.sql). All 14 rows must be `true`.
 5. **Set up sign-in** (Supabase → Authentication):
    - **Confirm email: on.** This is essential: with it off, anyone could register a customer's address and receive their guest orders.
    - Minimum password length 8 or more, and leaked-password protection if your plan has it.
@@ -90,25 +90,33 @@ Run all of them, in number order. None contains products, customers, orders, rev
 | 0031 | Customers can't unblock themselves or change their stored email | Security fix |
 | 0032 | Reviews can't self-approve or fake "verified" | Security fix; its update affects 0 rows on an empty database |
 | 0033 | Links orders to carts | |
-| 0034 | Safe stock adjustments | In the WS-004 pull request |
-| 0035 | Explicit access grants | **New. Without it every query fails on a new project** |
+| 0034 | Safe stock adjustments | |
+| 0035 | Least-privilege access: replaces every earlier grant and policy | **Without it every query fails on a new project.** Staff work goes only through the server |
+| 0036 | Cash orders placed and cancelled in one step; request limits | **Without it checkout refuses every order** |
 
 ### Why 0035 is needed
 
 The older migrations relied on Supabase giving the app access to new tables automatically.
 Supabase [stopped doing that for new projects](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically.md) from 30 May 2026.
-On a local copy with the new behaviour, 0001–0034 installed without errors, but visitors, customers and the server were all refused. Policies are unchanged.
+On a local copy with the new behaviour, 0001–0034 installed without errors, but visitors, customers and the server were all refused.
+The old automatic access was also far too broad, so 0035 clears it and lists everything allowed. Staff and admins get no more direct database access than a customer.
 
 ## What was checked
 
-Locally on Postgres 15 with stand-ins for Supabase's own tables:
+Two ways, both local (2027-01-01):
 
-- 36 tables, all with row level security; 59 policies; 19 triggers enabled; every constraint and index valid.
-- Visitors read only published products and public settings. They can't read orders, customers, payments, staff or logs.
+- **Empty Postgres 15 with stand-ins for Supabase's own tables** (`npm run test:db`): all 36 migrations, with Supabase's old and new access defaults, 176 checks.
+- **Local Supabase** (real sign-in, data and storage services) holding test data: 0034–0036 applied on top, then a browser order and staff edits.
+
+What they showed:
+
+- 37 tables, all with row level security; 28 access policies; 19 triggers enabled; every constraint and index valid.
+- Visitors read only published products and public settings. Draft products' prices and stock are hidden.
 - Customers see only their own orders and details. They can't change an order, unblock themselves, become admin or run stock functions.
-- Staff can't promote themselves. Only admins read the audit log.
+- Staff and admins have no extra direct access; the server checks their permission and writes the audit log, which can't be rewritten.
+- `2_verify.sql`: every row `true` on the empty database. On the local Supabase only row 12 (no sample data) was `false`, as expected.
 
-Not checked: a real Supabase project, its actual Postgres version, or its Auth and Storage services. Step 4 covers most of that.
+Not checked: a hosted Supabase project, its actual Postgres version, or installing from nothing on one. Step 4 covers most of that.
 
 Sixteen links between tables have no index. That's harmless at launch size; add indexes if Supabase's performance advisor flags them.
 
@@ -138,7 +146,7 @@ Found by searching the source. Set them for **Production only**, so previews can
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | No | Before deploying |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Before deploying |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Yes, full database access** | Before deploying |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Yes, full database access** | Before deploying. Also signs checkout pages: after changing it, open checkout pages need a reload |
 | `NEXT_PUBLIC_SITE_URL` | No | Before deploying (set to the vercel.app address; change it for a real domain) |
 | `RESEND_API_KEY` | **Yes** | Before real orders |
 | `ORDER_EMAIL_FROM` | No | Before real orders; must use a domain verified in Resend |
@@ -148,7 +156,9 @@ Found by searching the source. Set them for **Production only**, so previews can
 
 Leave unset for a cash-only launch: `PAYMENT_PROVIDER`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`,
 `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET`, `PAYHERE_SANDBOX`, `PAYHERE_APP_ID`, `PAYHERE_APP_SECRET`,
-`NEXT_PUBLIC_GOOGLE_AUTH_ENABLED`, `NEXT_PUBLIC_PLAY_ENABLED`, `DEMO_CATALOG`.
+`NEXT_PUBLIC_GOOGLE_AUTH_ENABLED`, `NEXT_PUBLIC_PLAY_ENABLED`, `DEMO_CATALOG`, `ALLOW_DEMO_ADMIN`.
+
+If any of the three Supabase values is missing in Production, the whole site shows a maintenance page (503), never sample data or an open admin.
 
 Vercel sets `VERCEL_ENV` itself. `NEXT_PUBLIC_CURRENCY` is in `.env.example` but nothing reads it.
 If Supabase is added through Vercel, check that these exact names were created.
