@@ -253,7 +253,7 @@ Replace the random photos with a neutral "photo coming soon" tile. Remove or cor
 
 ### WS-004 — Safe product, price and stock saving
 
-- **Status:** IN PROGRESS — built on branch `ws-004-safe-product-stock` (2027-01-01), not committed. Left: run step 6 on local Supabase, then Harsha's review.
+- **Status:** IN PROGRESS — built on branch `ws-004-safe-product-stock` (2027-01-01), PR open. Left: run step 6 on local Supabase, then Harsha's review.
 - **Priority:** Critical
 - **Created:** 2026-12-22
 - **Target:** Before opening with cash on delivery (step 2 of 4).
