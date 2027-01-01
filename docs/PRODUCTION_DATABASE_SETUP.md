@@ -1,6 +1,6 @@
 # Production database setup
 
-For the real shop. Written 2027-01-01. **Steps 1 to 4 are done on the hosted `writespace` project (2027-01-01). Continue from step 5.**
+For the real shop. Written 2027-01-01. **Steps 1 to 4 are done on the hosted `writespace` project (2027-01-01), and step 5 except custom SMTP. Continue from there.**
 What still blocks launch is in [LAUNCH_BLOCKERS.md](LAUNCH_BLOCKERS.md).
 
 **Never run on production:** `supabase/seed.sql`, `supabase/setup.sql` (sample products, fake orders), `supabase db reset`,
@@ -37,7 +37,7 @@ Do steps 1 to 7 **before** merging to `main`. Merging deploys the live site, and
 
    If one fails, stop. Earlier migrations stay applied, so fix the cause before running it again. On a project with no data yet, starting over with a new project is simplest.
 4. **Verify.** Run [2_verify.sql](../supabase/production/2_verify.sql). All 14 rows must be `true`. *(Done 2027-01-01: 14 of 14.)* From a terminal: `npx supabase db query --remote=yjkcrqkumxttgvnzgypg --read-only --file supabase/production/2_verify.sql`. Row 12 turns `false` once you add products.
-5. **Set up sign-in** (Supabase → Authentication):
+5. **Set up sign-in** (Supabase → Authentication). *(Done 2027-01-01: confirm email on, minimum length 8, Site URL `https://write-space-lk.vercel.app` and its `/**` redirect. Change both addresses when the domain is ready. Still to do: custom SMTP, and leaked-password protection, which needs Pro.)*
    - **Confirm email: on.** This is essential: with it off, anyone could register a customer's address and receive their guest orders.
    - Minimum password length 8 or more, and leaked-password protection if your plan has it.
    - Site URL: the real address. Redirect URLs: that address followed by `/**`.

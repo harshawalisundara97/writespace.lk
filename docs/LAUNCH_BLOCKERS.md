@@ -20,7 +20,9 @@ Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUC
 | ☐ | Move off Vercel Hobby to Pro ($20 a month per deploying person). The team is on it, and [Vercel's terms](https://vercel.com/legal/terms) allow it only for personal or non-commercial use | You |
 | ☐ | Review the WS-004 pull request now, but **merge it last**, after the other steps in this section. Merging to `main` deploys the live site, and until the Supabase variables are set it will show a maintenance page instead of today's preview | You |
 | ☑ | Database applied and all 14 verification rows `true` | Done 2027-01-01 |
-| ☐ | Sign-in settings and the first admin (steps 5 and 6 of the guide) | You |
+| ☑ | Sign-in settings: confirm email, password length, site address (step 5 of the guide) | Done 2027-01-01 |
+| ☐ | Custom SMTP for sign-in emails (step 5 of the guide) | You |
+| ☐ | The first admin (step 6 of the guide) | You |
 | ☐ | Set the four "before deploying" variables, for Production only | You |
 | ☑ | **No demo mode in production.** With a Supabase variable missing, the site shows a maintenance page and the admin stays shut. The live address still has the old behaviour (open `/admin`, sample data only) until this is deployed | Done, not deployed |
 | ☑ | Functions set to Sydney (`syd1`) in `vercel.json`, next to the database | Done, not deployed |
