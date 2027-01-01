@@ -11,7 +11,7 @@ against a **local Supabase** (config added in `c41f981`). Production Supabase, S
 and Resend keys: **not set / unknown**. `vercel.json` exists; production deploy status: **unknown — confirm**.
 
 ## Current task
-- **Production security (two critical areas): finished and tested locally, 2027-01-01. Database setup approved by Harsha the same day; not created yet.** Owner's rules: no Supabase project, production migration, merge or deploy without Harsha's approval; merging and deploying still need approval.
+- **Production security (two critical areas): finished and tested locally, 2027-01-01. Hosted database set up and checked the same day.** Owner's rules: no Supabase project, production migration, merge or deploy without Harsha's approval; merging and deploying still need approval.
   1. **Admin lock:** missing keys → 503 maintenance, never an open admin; middleware, every admin page, action and API route check permission on the server (`src/middleware.ts`, `src/lib/auth/guards.ts`, `src/lib/env.ts`). Migration `0035` = least-privilege grants and policies; staff and admins get no extra direct database access.
   2. **Fake / duplicate orders:** migration `0036` places and cancels cash orders in one transaction; signed checkout-page token (`src/lib/security/form-token.ts`), request limits (`rate-limit.ts`), Sri Lankan phone check (`src/lib/validation/phone.ts`), trap fields, max 5 cash orders a day per phone and per email. The cart also refuses unpublished products and switched-off options (`src/lib/cart/actions.ts`).
   - Side effects: deploying without all three Supabase keys shows a maintenance page on the live site; local demo admin needs `ALLOW_DEMO_ADMIN=1` with `next dev`.
