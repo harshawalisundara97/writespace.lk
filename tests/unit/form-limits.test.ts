@@ -7,13 +7,15 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/env", () => ({ hasSupabase: () => true }));
 vi.mock("@/lib/security/rate-limit", () => ({ TOO_MANY: "Too many attempts. Please wait a while and try again.", withinLimit: async (a: string) => { h.limits.push(a); return false; } }));
+vi.mock("@supabase/supabase-js", () => ({ createClient: () => { h.work.push("auth"); return {}; } }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => { h.work.push("db"); return {}; } }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => { h.work.push("auth"); return {}; } }));
 vi.mock("@/lib/cart/actions", () => ({ getCartLines: async () => [] }));
 vi.mock("@/lib/catalog/queries", () => ({ getStoreSettings: async () => ({}) }));
 vi.mock("@/lib/email/enquiry", () => ({ sendEnquiry: async () => { h.work.push("email"); return "sent"; } }));
 
-import { signIn, signUp, requestPasswordReset } from "@/lib/auth/actions";
+import { signIn, signUp } from "@/lib/auth/actions";
+import { requestPasswordReset, resetPassword } from "@/lib/auth/reset-actions";
 import { saveGuestDetails } from "@/lib/auth/guest-actions";
 import { trackOrder } from "@/lib/orders/track-actions";
 import { requestStockAlert } from "@/lib/stock-alerts/actions";
@@ -29,6 +31,7 @@ describe("public forms", () => {
     ["sign_in", () => signIn(form({ email: "a@x.test", password: "password1" }))],
     ["sign_up", () => signUp(form({ email: "a@x.test", password: "password1" }))],
     ["password_reset", () => requestPasswordReset("a@x.test")],
+    ["password_set", () => resetPassword({ token: "a".repeat(56), password: "password1", confirm: "password1" })],
     ["guest_account", () => saveGuestDetails(id, "password1")],
     ["track", () => trackOrder({ orderNumber: "WS-20270101-123456", contact: "a@x.test" })],
     ["stock_alert", () => requestStockAlert({ variant_id: id, email: "a@x.test" })],

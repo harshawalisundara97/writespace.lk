@@ -39,6 +39,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       {params.get("verified") && mode === "login" && (
         <p className="mt-4 rounded-xl bg-mint/15 px-4 py-3 text-sm text-mint">Email verified — sign in to see your orders.</p>
       )}
+      {params.get("reset") && mode === "login" && (
+        <p role="status" className="mt-4 rounded-xl bg-mint/15 px-4 py-3 text-sm text-mint">Password changed. Sign in with your new password.</p>
+      )}
       {params.get("error") === "oauth" && (
         <p role="alert" className="mt-4 rounded-xl bg-accent/10 px-4 py-3 text-sm text-accent">Google sign-in didn&apos;t finish. Please try again or use your email.</p>
       )}

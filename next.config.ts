@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // In development Next.js prints server action arguments, which would include passwords.
+  logging: { serverFunctions: false },
   turbopack: {
     rules: {
       "*.css": {

@@ -24,7 +24,7 @@ Security-critical first, then money/stock integrity, then account flows, then th
 | AUD-06 | Refund integrity + admin cancel stock | BUG-05, SEC-08, BUG-07, BUG-14 (alerts on restock) | AUD-01 | ☐ |
 | AUD-07 | Promotion usage limits | BUG-03 | AUD-04 | ☐ |
 | AUD-08 | Purchasable-only cart + loyalty debit lock | BUG-08, BUG-13 | AUD-01 | ☐ |
-| AUD-09 | Password reset flow + safe `next` redirect | BUG-04, SEC-06 | — | ☐ |
+| AUD-09 | Password reset flow + safe `next` redirect | BUG-04, SEC-06 | — | ☐ Reset built, in review (PR #11). `next` redirect still open |
 | AUD-10 | Rate limiting for public endpoints | SEC-07, SEC-14 | — | ☐ |
 | AUD-11 | Admin reports/stats via SQL aggregates + pagination | BUG-10, IMP-02, SEC-12 | — | ☐ |
 | AUD-12 | Hardening: headers, bucket limits, read perms, demo fail-safe, proxy rename | SEC-09, SEC-10, SEC-11, SEC-13, IMP-03 | — | ☐ |

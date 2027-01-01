@@ -23,12 +23,12 @@ Done:
 - The cart refuses unpublished products and switched-off options.
 - Launch documents, database scripts and tests.
 
-Database setup approved by Harsha on 2027-01-01. The database is created and checked. Remaining, in order: Harsha sets up custom SMTP and the paid plans, reviews the pull request, sets the Vercel keys, then merges. No code is left in this task.
+Database setup approved by Harsha on 2027-01-01. The database is created and checked. Remaining, in order: Harsha sets up custom SMTP and the paid plans, reviews the pull request, sets the Vercel keys, then merges. The password reset flow, added to this branch at Harsha's request, also waits for review.
 
 ## After this task
 
 1. WS-005, then WS-006. Each starts only when Harsha approves it. The backlog notes what is already built.
-2. Launch gaps with no finished code: password reset page (AUD-09 in [docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md)), new-order alert for staff.
+2. Launch gaps with no finished code: new-order alert for staff, and the safe `next` redirect (rest of AUD-09 in [docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md)).
 3. AUD-05 to AUD-14. Parts of AUD-06, AUD-10 and AUD-12 may already be covered by step 2b, so compare with the code first.
 
 ## Dependencies and blockers

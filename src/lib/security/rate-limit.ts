@@ -19,6 +19,7 @@ const LIMITS = {
   sign_in: { visitor: [50, 15 * MIN], subject: [10, 15 * MIN] },
   sign_up: { visitor: [20, HOUR], subject: [5, HOUR] },
   password_reset: { visitor: [20, HOUR], subject: [3, HOUR] },
+  password_set: { visitor: [20, HOUR] },
   guest_account: { visitor: [20, HOUR], subject: [5, HOUR] },
 } satisfies Record<string, { visitor: [number, number]; subject?: [number, number] }>;
 

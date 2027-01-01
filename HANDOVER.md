@@ -50,7 +50,8 @@ Details are in `PROGRESS.md`, "Last verification". **Not tested:** the shop runn
 
 ## 9. Known issues and blockers
 - **Merging to `main` deploys the live site.** Without the Supabase keys in Vercel, visitors will see a maintenance page instead of the preview.
-- No password reset page, no two-step sign-in, no alert to staff about new orders.
+- Password reset is built and waiting for Harsha's review. It needs the email template and custom SMTP on the hosted project (step 5 of the setup guide).
+- No two-step sign-in, no alert to staff about new orders.
 - On Harsha's computer, the local Supabase has the changes from `0031` and `0032` but doesn't list them as applied.
 - Playwright's own browser isn't installed there for the current version. `npx playwright install chromium` fixes that (a download, so ask first).
 - Full lists: `docs/LAUNCH_BLOCKERS.md`, and "Known issues" in `PROGRESS.md`.

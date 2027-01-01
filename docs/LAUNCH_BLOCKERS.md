@@ -26,7 +26,8 @@ Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUC
 | ☐ | Set the four "before deploying" variables, for Production only | You |
 | ☑ | **No demo mode in production.** With a Supabase variable missing, the site shows a maintenance page and the admin stays shut. The live address still has the old behaviour (open `/admin`, sample data only) until this is deployed | Done, not deployed |
 | ☑ | Functions set to Sydney (`syd1`) in `vercel.json`, next to the database | Done, not deployed |
-| ☐ | **Password reset page.** The reset email leads to the sign-in page, where there is nowhere to enter a new password. An admin who forgets theirs is locked out | Code |
+| ☐ | **Password reset page.** Built and tested on local Supabase 2027-01-01; waiting for Harsha's review | You |
+| ☐ | **Password reset email template** in the hosted project (step 5 of the guide). Without it, reset links don't work | You |
 | ☑ | Adding staff requires a verified email | Done, not deployed |
 
 ## 3. Required before accepting real customer orders

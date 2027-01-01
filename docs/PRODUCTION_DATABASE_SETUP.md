@@ -37,11 +37,12 @@ Do steps 1 to 7 **before** merging to `main`. Merging deploys the live site, and
 
    If one fails, stop. Earlier migrations stay applied, so fix the cause before running it again. On a project with no data yet, starting over with a new project is simplest.
 4. **Verify.** Run [2_verify.sql](../supabase/production/2_verify.sql). All 14 rows must be `true`. *(Done 2027-01-01: 14 of 14.)* From a terminal: `npx supabase db query --remote=yjkcrqkumxttgvnzgypg --read-only --file supabase/production/2_verify.sql`. Row 12 turns `false` once you add products.
-5. **Set up sign-in** (Supabase → Authentication). *(Done 2027-01-01: confirm email on, minimum length 8, Site URL `https://write-space-lk.vercel.app` and its `/**` redirect. Change both addresses when the domain is ready. Still to do: custom SMTP, and leaked-password protection, which needs Pro.)*
+5. **Set up sign-in** (Supabase → Authentication). *(Done 2027-01-01: confirm email on, minimum length 8, Site URL `https://write-space-lk.vercel.app` and its `/**` redirect. Change both addresses when the domain is ready. Still to do: custom SMTP, the reset password template, and leaked-password protection, which needs Pro.)*
    - **Confirm email: on.** This is essential: with it off, anyone could register a customer's address and receive their guest orders.
    - Minimum password length 8 or more, and leaked-password protection if your plan has it.
    - Site URL: the real address. Redirect URLs: that address followed by `/**`.
-   - Custom SMTP (for example Resend). Supabase's built-in email is only meant for testing.
+   - Custom SMTP (for example Resend). Supabase's built-in email is only meant for testing. Turn off click tracking, so reset links aren't rewritten.
+   - **Reset password template** (Emails → Reset password): subject `Reset your WriteSpace password`, body pasted from [recovery.html](../supabase/templates/recovery.html). The reset page needs this link; Supabase's default one doesn't work with it. Keep the email link expiry at 3600 seconds, as the email says one hour.
 6. **Create the first admin.** *(Done 2027-01-01.)* Add the owner under Authentication → Users with a strong, unique password. Then run [3_first_admin.sql](../supabase/production/3_first_admin.sql) with that email. It refuses if an admin already exists or the email isn't verified. Add everyone else from Admin → Staff.
 7. **Keep this computer unlinked.** The commands above name the project each time, so don't run `supabase link`. That way no everyday command can reach production by accident.
 8. **Move to paid plans:** Supabase Pro, with its spend cap left on, and Vercel Pro. Supabase must be on Pro before real customer data goes in, and ideally before the real catalogue.
