@@ -49,7 +49,6 @@ Details are in `PROGRESS.md`, "Last verification". **Not tested:** a hosted Supa
 
 ## 9. Known issues and blockers
 - **Merging to `main` deploys the live site.** Without the Supabase keys in Vercel, visitors will see a maintenance page instead of the preview.
-- The description of pull request 11 covers only WS-004. It wrongly says checkout is untouched and that only `0034` is needed; the branch also needs `0035` and `0036`.
 - No password reset page, no two-step sign-in, no alert to staff about new orders.
 - On Harsha's computer, the local Supabase has the changes from `0031` and `0032` but doesn't list them as applied.
 - Playwright's own browser isn't installed there for the current version. `npx playwright install chromium` fixes that (a download, so ask first).
