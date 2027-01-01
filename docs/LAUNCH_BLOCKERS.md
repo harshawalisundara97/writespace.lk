@@ -2,26 +2,27 @@
 
 Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUCTION_DATABASE_SETUP.md).
 
-**Verdict:** the database is ready to be created once you approve it. The admin lock and order protection are built and tested locally, not deployed. The shop is **not** ready for real orders: see sections 2 and 3.
+**Verdict:** the database setup is approved (2027-01-01) and ready to be created. The admin lock and order protection are built and tested locally, not deployed. The shop is **not** ready for real orders: see sections 2 and 3.
 
 ## 1. Required before database creation
 
 | | Item | Who |
 |---|---|---|
-| ☐ | Approve the 36 migrations, including 0035 (access) and 0036 (orders). Without them a new project refuses every query and every order | You |
-| ☐ | Approve Singapore (`ap-southeast-1`). It can't be changed later | You |
-| ☐ | Approve Supabase Pro. Free pauses when idle and has no backups | You |
+| ☑ | The 36 migrations, including 0035 (access) and 0036 (orders). Without them a new project refuses every query and every order | Approved by Harsha 2027-01-01 |
+| ☑ | Singapore (`ap-southeast-1`). It can't be changed later | Approved by Harsha 2027-01-01 |
+| ☑ | Start on Supabase Free, then Pro before any real customer data. Free pauses when idle and has no backups | Approved by Harsha 2027-01-01 |
 
 ## 2. Required before production deployment
 
 | | Item | Who |
 |---|---|---|
-| ☐ | Move off Vercel Hobby. The team is on it, and [Vercel's terms](https://vercel.com/legal/terms) allow it only for personal or non-commercial use | You |
-| ☐ | Review and merge the WS-004 pull request, which also carries the changes from this review. **Merging to `main` deploys the live site, and until the Supabase variables are set it will show a maintenance page instead of today's preview** | You |
+| ☐ | Move to Supabase Pro ($25 a month) before real customer data goes in | You |
+| ☐ | Move off Vercel Hobby to Pro ($20 a month per deploying person). The team is on it, and [Vercel's terms](https://vercel.com/legal/terms) allow it only for personal or non-commercial use | You |
+| ☐ | Review the WS-004 pull request now, but **merge it last**, after the other steps in this section. Merging to `main` deploys the live site, and until the Supabase variables are set it will show a maintenance page instead of today's preview | You |
 | ☐ | Database applied and all 14 verification rows `true` | You, with the guide |
 | ☐ | Set the four "before deploying" variables, for Production only | You |
 | ☑ | **No demo mode in production.** With a Supabase variable missing, the site shows a maintenance page and the admin stays shut. The live address still has the old behaviour (open `/admin`, sample data only) until this is deployed | Done, not deployed |
-| ☐ | Add `"regions": ["sin1"]` to `vercel.json` with the database | Code |
+| ☑ | Functions set to Singapore (`sin1`) in `vercel.json` | Done, not deployed |
 | ☐ | **Password reset page.** The reset email leads to the sign-in page, where there is nowhere to enter a new password. An admin who forgets theirs is locked out | Code |
 | ☑ | Adding staff requires a verified email | Done, not deployed |
 

@@ -23,16 +23,16 @@ Done:
 - The cart refuses unpublished products and switched-off options.
 - Launch documents, database scripts and tests.
 
-Remaining: Harsha's review, merge and database approval. No code is left in this task.
+Database setup approved by Harsha on 2027-01-01. Remaining, in order: Harsha creates and checks the database, reviews the pull request, sets the Vercel keys, then merges. No code is left in this task.
 
 ## After this task
 
 1. WS-005, then WS-006. Each starts only when Harsha approves it. The backlog notes what is already built.
-2. Launch gaps with no finished code: password reset page (AUD-09 in [docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md)), new-order alert for staff, `"regions": ["sin1"]` in `vercel.json` (goes in with the database).
+2. Launch gaps with no finished code: password reset page (AUD-09 in [docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md)), new-order alert for staff.
 3. AUD-05 to AUD-14. Parts of AUD-06, AUD-10 and AUD-12 may already be covered by step 2b, so compare with the code first.
 
 ## Dependencies and blockers
 
 - The code needs migrations `0034`–`0036` in any Supabase database it runs against.
 - Merging to `main` deploys the live site. Without the Supabase keys in Vercel it will show the maintenance page.
-- Waiting for Harsha: database approval (Singapore region, Supabase Pro), paid Vercel plan, domain, Resend, real products, WS-002 calculator data.
+- Waiting for Harsha: creating the Supabase project, paid Supabase and Vercel plans, domain, Resend, real products, WS-002 calculator data.

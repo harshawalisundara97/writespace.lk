@@ -17,6 +17,7 @@ Online payment (Stripe or PayHere) is built but off. The plan is to open with ca
 
 ## 5. Status
 WS-004 and the production security work are **finished and tested locally**. Nothing is merged or deployed. They wait for Harsha.
+Harsha approved the database setup on 2027-01-01: the 36 migrations, Singapore, and Supabase Free for setup then Pro before real customer data.
 No hosted Supabase project exists yet. The live site still runs the old code with sample data.
 
 ## 6. Done in the last session
@@ -58,14 +59,14 @@ Details are in `PROGRESS.md`, "Last verification". **Not tested:** a hosted Supa
 WS-004 review, then WS-005, WS-006 and WS-002 (waits for client data). Then AUD-05 to AUD-14. Order and detail: `TASK_BACKLOG.md`.
 
 ## 11. Exact next task
-**Get Harsha's decision on pull request 11 and the production database.** There is no code to write for this.
+**Help Harsha create the approved Supabase project and check it, then review and merge pull request 11, in that order.** There is no code to write for this. Harsha creates accounts, enters passwords and pays.
 The next coding task is **WS-005, Launch set-up safety and cash-only setting**. Don't start it until Harsha says so.
 
 ## 12. How to continue
 1. `git fetch`, check out `ws-004-safe-product-stock`, and confirm it matches GitHub and the pull request's checks pass.
 2. Ask Harsha to review. Fix review comments on this same branch.
-3. Ask for the three approvals in `docs/LAUNCH_BLOCKERS.md` section 1. Harsha creates the database with `docs/PRODUCTION_DATABASE_SETUP.md`.
-4. Agree when to merge, because merging deploys (section 9).
+3. Harsha creates the database with `docs/PRODUCTION_DATABASE_SETUP.md`, applying the migrations from this branch. If a step fails while the project is empty, delete it and start again. Watch the first-admin script: it hung once in a local rehearsal for an unknown reason, though its tests pass.
+4. Merge only after the Vercel keys are set, because merging deploys (section 9). Merging needs Harsha's own go-ahead.
 5. After the merge, close WS-004 in `TASK_BACKLOG.md` and present WS-005.
 6. When WS-005 is approved: branch from the updated `origin/main`, read its entry, and compare each step with the code first, as online payment is already hidden and refused without keys.
    Start with its step 1, the check that the migrations and `setup.sql` build the same database. What is left is mainly `setup.sql` sample data, one site-address helper, the admin switch for online payment, express delivery off by default, and the quote link when cash isn't possible.

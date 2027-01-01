@@ -11,15 +11,17 @@ What still blocks launch is in [LAUNCH_BLOCKERS.md](LAUNCH_BLOCKERS.md).
 | Setting | Use | Why |
 |---|---|---|
 | Region | **Southeast Asia (Singapore), `ap-southeast-1`** | Fastest from Sri Lanka. It can't be changed later. See [Region](#region). |
-| Plan | Pro | Free projects pause after a week without activity and have no automatic backups. |
+| Plan | Free to set up and check; **Pro before any real customer data** | Free projects pause after about a week of low activity and have no automatic backups. Pro is $25 a month. |
 | "Automatically expose new tables" | Off | Migration 0035 grants exactly what the app needs. It also works if this is left on. |
 | Database password | Generated, in a password manager | Needed once, when applying the migrations. Never put it in Vercel or chat. |
 
 ## Steps
 
+Do steps 1 to 7 **before** merging to `main`. Merging deploys the live site, and without the Supabase variables it shows a maintenance page.
+
 1. **Create** an empty project with the settings above. Don't add tables by hand.
 2. **Check it is empty.** In the SQL Editor run [1_check_empty.sql](../supabase/production/1_check_empty.sql). All rows must be `true`.
-3. **Apply the migrations** from a clean checkout of the approved `main`. The second-to-last command only lists what would run: expect exactly `0001` to `0036`.
+3. **Apply the migrations** from a clean checkout of the reviewed `ws-004-safe-product-stock` branch (pull request 11), or of `main` for later changes. The second-to-last command only lists what would run: expect exactly `0001` to `0036`.
 
    ```bash
    npx supabase login
@@ -47,7 +49,9 @@ What still blocks launch is in [LAUNCH_BLOCKERS.md](LAUNCH_BLOCKERS.md).
    ```bash
    npx supabase unlink
    ```
-8. **Before opening,** in Admin: add categories, products and stock; set delivery fees, support email, phone and address; then turn on cash on delivery. It is **off** until you do, and checkout takes no orders.
+8. **Move to paid plans:** Supabase Pro, with its spend cap left on, and Vercel Pro. Supabase must be on Pro before real customer data goes in, and ideally before the real catalogue.
+9. **Deploy:** set the [Vercel variables](#vercel-variables) for Production, then merge. Check that the shop, sign-in and `/admin` work.
+10. **Before opening,** in Admin: add categories, products and stock; set delivery fees, support email, phone and address; then turn on cash on delivery. It is **off** until you do, and checkout takes no orders.
 
 Every later schema change is a new numbered migration, applied with step 3. A migration that adds a table must also grant access to it, as 0035 does.
 
@@ -116,7 +120,9 @@ What they showed:
 - Staff and admins have no extra direct access; the server checks their permission and writes the audit log, which can't be rewritten.
 - `2_verify.sql`: every row `true` on the empty database. On the local Supabase only row 12 (no sample data) was `false`, as expected.
 
-Not checked: a hosted Supabase project, its actual Postgres version, or installing from nothing on one. Step 4 covers most of that.
+- **Installing from nothing:** on an empty local Supabase database (Postgres 15, with the real sign-in and storage tables), all 36 applied and all 14 rows were `true`.
+
+Not checked: a hosted Supabase project. New ones probably run Postgres 17, and these tests used 15. Steps 1 to 4 on the Free plan test that at no cost: if anything fails, delete the project and start again.
 
 Sixteen links between tables have no index. That's harmless at launch size; add indexes if Supabase's performance advisor flags them.
 
@@ -135,7 +141,7 @@ Median connection time from this Mac (UTC+5:30), eight tries each, one connectio
 
 - Visitors from here already enter Vercel through Singapore, then cross to Virginia for every page.
 - Each page makes several database calls, so functions and database must sit together. Moving only one of them makes pages slower.
-- Before the production deploy, add `"regions": ["sin1"]` to `vercel.json`. It isn't done yet because it should go with the database.
+- `vercel.json` sets the functions to `sin1`. It takes effect on the live site when the branch is merged.
 - Repeat the test on a Sri Lankan mobile connection before creating the project, as routes differ between providers.
 
 ## Vercel variables
