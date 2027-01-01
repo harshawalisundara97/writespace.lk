@@ -13,3 +13,21 @@ export function isPlayEnabled(): boolean {
   const v = process.env.NEXT_PUBLIC_PLAY_ENABLED;
   return v === "1" || v === "true";
 }
+
+/** All three Supabase keys are present, so sign-in, permissions and the server client can work. */
+export function isBackendReady(): boolean {
+  return hasSupabase() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+/** The live site never falls back to sample data: with a key missing it shows a maintenance page. */
+export function isSiteClosed(): boolean {
+  return process.env.VERCEL_ENV === "production" && !isBackendReady();
+}
+
+/**
+ * The sample admin (no sign-in) exists only for local development with no Supabase, and only when
+ * switched on with ALLOW_DEMO_ADMIN=1. Never in a production build or anywhere on Vercel.
+ */
+export function isDemoAdminAllowed(): boolean {
+  return !hasSupabase() && process.env.ALLOW_DEMO_ADMIN === "1" && process.env.NODE_ENV === "development" && !process.env.VERCEL_ENV;
+}

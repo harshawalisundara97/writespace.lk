@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAdminContext } from "@/lib/auth/guards";
 import { renderOrderEmail, type OrderEmailKind, type OrderEmailData } from "@/lib/email/order";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ const SAMPLE: OrderEmailData = {
 // Renders a transactional email template with sample data for visual review.
 // No data is read or sent — purely renders the template HTML.
 export async function GET(req: NextRequest) {
+  if (!(await getAdminContext())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const typeParam = req.nextUrl.searchParams.get("type") as OrderEmailKind | null;
   const kind: OrderEmailKind = typeParam && KINDS.includes(typeParam) ? typeParam : "confirmation";
   const { html } = renderOrderEmail(kind, SAMPLE);

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { can, requireAdmin } from "@/lib/auth/guards";
 import { getDashboardMetrics } from "@/lib/admin/queries";
 import { RevenueChart } from "@/components/admin/revenue-chart";
 import { DateRange } from "@/components/admin/date-range";
@@ -13,6 +14,9 @@ type SP = Record<string, string | string[] | undefined>;
 const fmtDate = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone: LK_TIME_ZONE }).format(new Date(iso));
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<SP> }) {
+  const ctx = await requireAdmin();
+  // Sales figures and recent orders are for people who work with orders.
+  if (!can(ctx, "orders:write")) return <PageHeader title="Welcome" description="Choose a section from the menu to get started." />;
   const sp = await searchParams;
   const range = [7, 30, 90].includes(Number(sp.range)) ? Number(sp.range) : 7;
   const m = await getDashboardMetrics(range);

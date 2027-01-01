@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import Link from "next/link";
 import { getAdminInventory } from "@/lib/admin/inventory";
 import { getStockAlertDemand } from "@/lib/stock-alerts/queries";
@@ -6,6 +7,7 @@ import { PageHeader, Card } from "@/components/admin/ui";
 import { formatLkDate } from "@/lib/format/date";
 
 export default async function AdminInventoryPage() {
+  await requirePerm("inventory:write");
   const [rows, demand] = await Promise.all([getAdminInventory(), getStockAlertDemand()]);
   return (
     <div className="space-y-6">

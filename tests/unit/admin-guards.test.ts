@@ -25,14 +25,34 @@ describe("admin guards", () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:54321";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service";
     state.user = null;
     state.adminRow = null;
   });
   afterEach(() => { process.env = { ...env }; });
 
-  it("returns a demo admin context when Supabase is not configured", async () => {
+  it("nobody is an admin while any key is missing", async () => {
+    state.user = { id: "a1" };
+    state.adminRow = { role: "admin", permissions: [] };
+    for (const k of ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY"]) {
+      const old = process.env[k];
+      delete process.env[k];
+      expect(await getAdminContext()).toBeNull();
+      process.env[k] = old;
+    }
+  });
+
+  it("the sample admin needs an explicit local opt-in and never works in a production build", async () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-    expect(await getAdminContext()).toEqual({ userId: "demo-admin", role: "admin", permissions: [] });
+    vi.stubEnv("ALLOW_DEMO_ADMIN", "1");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(await getAdminContext()).toMatchObject({ userId: "demo-admin" });
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await getAdminContext()).toBeNull();
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(await getAdminContext()).toBeNull();
+    vi.unstubAllEnvs();
   });
 
   it("returns null for anonymous users and non-admin users", async () => {
@@ -57,7 +77,7 @@ describe("admin guards", () => {
     state.user = { id: "s1" };
     state.adminRow = { role: "staff", permissions: ["orders:write"] };
     await expect(requirePerm("orders:write")).resolves.toMatchObject({ role: "staff" });
-    await expect(requirePerm("refunds:create")).rejects.toThrow("Forbidden: missing permission refunds:create");
+    await expect(requirePerm("refunds:create")).rejects.toThrow("REDIRECT:/admin");
   });
 
   it("checkPerm returns ok:false instead of throwing on refusal", async () => {

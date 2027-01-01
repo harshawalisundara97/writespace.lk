@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getStoreSettings } from "@/lib/catalog/queries";
+import { TOO_MANY, withinLimit } from "@/lib/security/rate-limit";
 import { sendEnquiry } from "@/lib/email/enquiry";
 
 export const dynamic = "force-dynamic";
@@ -29,11 +30,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error }, { status: 400 });
   }
 
-  const { company, phone, ...fields } = parsed.data;
-  if (company) {
-    // Honeypot tripped — pretend success without sending.
-    return NextResponse.json({ ok: true });
-  }
+  const { company: _trap, phone, ...fields } = parsed.data; // a filled trap field already failed the check above
+  if (!(await withinLimit("contact", fields.email))) return NextResponse.json({ ok: false, error: TOO_MANY }, { status: 429 });
 
   const settings = await getStoreSettings();
   const res = await sendEnquiry(
@@ -41,10 +39,10 @@ export async function POST(req: NextRequest) {
     settings.support_email,
   );
 
-  if (!res.ok) {
+  if (res !== "sent") {
     return NextResponse.json(
-      { ok: false, error: "Something went wrong sending your message. Please try again." },
-      { status: 502 },
+      { ok: false, error: "We couldn't send your message, so we haven't received it. Please try again later." },
+      { status: res === "failed" ? 502 : 503 },
     );
   }
   return NextResponse.json({ ok: true });

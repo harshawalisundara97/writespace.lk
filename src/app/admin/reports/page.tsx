@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import { Download } from "lucide-react";
-import { requireAdmin, can } from "@/lib/auth/guards";
+import { requirePerm } from "@/lib/auth/guards";
 import { getSalesReport } from "@/lib/admin/report-queries";
 import { parseDateWindow, type ReportType } from "@/lib/admin/reports";
 import { PageHeader, Card, StatCard, EmptyState } from "@/components/admin/ui";
@@ -18,8 +17,7 @@ function ExportLink({ href }: { href: string }) {
 }
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const ctx = await requireAdmin();
-  if (!can(ctx, "orders:write")) redirect("/admin");
+  await requirePerm("orders:write");
   const sp = await searchParams;
   const w = parseDateWindow(one(sp.from), one(sp.to));
   const r = await getSalesReport(w);

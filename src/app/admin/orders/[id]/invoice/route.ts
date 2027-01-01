@@ -1,4 +1,4 @@
-import { getAdminContext } from "@/lib/auth/guards";
+import { can, getAdminContext } from "@/lib/auth/guards";
 import { getAdminOrder } from "@/lib/admin/queries";
 import { getStoreSettings } from "@/lib/catalog/queries";
 import { formatMoney } from "@/lib/pricing/money";
@@ -13,7 +13,7 @@ function esc(s: string): string {
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const ctx = await getAdminContext();
-  if (!ctx) return new Response("Forbidden", { status: 403 });
+  if (!ctx || !can(ctx, "orders:write")) return new Response("Forbidden", { status: 403 });
 
   const { id } = await params;
   const data = await getAdminOrder(id);

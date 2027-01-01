@@ -81,7 +81,7 @@ Stack: Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres/Auth/Sto
 | `vitest.config.ts` | Unit test config |
 | `playwright.config.ts` | E2E config |
 | `.env.example` (tracked) / `.env` (gitignored) | Supabase/Stripe/Resend keys, `NEXT_PUBLIC_SITE_URL` |
-| `supabase/setup.sql` | One-shot schema + RLS + functions + seed for the Supabase SQL editor |
+| `supabase/setup.sql` | Local/demo only: one-shot schema + sample data. Production uses [PRODUCTION_DATABASE_SETUP.md](PRODUCTION_DATABASE_SETUP.md) |
 
 ## Build and test commands
 

@@ -14,6 +14,8 @@ function describe(a: ActivityItem): { label: string; icon: ReactNode } {
     case "order.refund": return { label: "Refund issued", icon: <RotateCcw className="h-4 w-4" /> };
     case "order.note": return { label: "Note updated", icon: <FileText className="h-4 w-4" /> };
     case "order.tracking": return { label: "Tracking added", icon: <Truck className="h-4 w-4" /> };
+    case "order.email_sent": return { label: "Customer emailed", icon: <FileText className="h-4 w-4" /> };
+    case "order.email_failed": return { label: "Email to customer not sent", icon: <Circle className="h-4 w-4" /> };
     case "order.transition":
       if (status === "fulfilled") return { label: "Order packed", icon: <Package className="h-4 w-4" /> };
       if (status === "shipped") return { label: "Order shipped", icon: <Truck className="h-4 w-4" /> };

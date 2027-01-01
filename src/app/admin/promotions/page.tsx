@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PromotionsManager } from "@/components/admin/promotions-manager";
 import type { Promotion, Banner } from "@/lib/types";
@@ -5,6 +6,7 @@ import { hasSupabase } from "@/lib/env";
 import { demoPromotions, demoBanners } from "@/lib/demo/data";
 
 export default async function AdminPromotionsPage() {
+  await requirePerm("promotions:write");
   if (!hasSupabase()) {
     return (
       <div className="space-y-6">

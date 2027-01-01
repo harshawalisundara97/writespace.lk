@@ -38,6 +38,9 @@ export async function inviteStaff(email: string, role: StaffRole, permissions: s
   const { data: customer } = await db.from("customers").select("id").eq("email", parsed.data.email).maybeSingle();
   if (!customer) return { ok: false, error: "No account with that email. Ask them to register first." };
   if (await loadTarget(db, customer.id)) return { ok: false, error: "That account already has access — edit it in the list below." };
+  // Anyone can register any address; only a verified one proves the account belongs to that person.
+  const { data: account } = await db.auth.admin.getUserById(customer.id);
+  if (!account?.user?.email_confirmed_at) return { ok: false, error: "That person hasn't verified their email yet. Ask them to open the link we sent them first." };
   const next = { role: parsed.data.role, permissions: normalizePermissions(parsed.data.role, parsed.data.permissions) };
   const denied = checkStaffChange({ actor: actorOf(ctx), target: null, next, adminCount: await countAdmins(db) });
   if (denied) return { ok: false, error: denied };

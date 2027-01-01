@@ -50,13 +50,13 @@ export function renderCartReminder(d: CartReminderEmail): { subject: string; htm
   };
 }
 
-/** Send via Resend when configured; otherwise log. Returns true when handed to Resend (or skipped in dev). */
+/** Send via Resend. True only when Resend accepted the email; false when refused or email isn't set up. */
 export async function sendEmail(to: string, msg: { subject: string; html: string }, headers?: Record<string, string>): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.ORDER_EMAIL_FROM ?? "WriteSpace.lk <orders@writespace.lk>";
   if (!key) {
-    console.info(`[email] (skipped, no RESEND_API_KEY) "${msg.subject}" -> ${to}`);
-    return true;
+    console.info(`[email] (skipped, no RESEND_API_KEY) "${msg.subject}"`);
+    return false;
   }
   try {
     const { error } = await new Resend(key).emails.send({ from, to, subject: msg.subject, html: msg.html, headers });

@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import { getAdminReviews } from "@/lib/admin/catalog-queries";
 import { ReviewsModeration } from "@/components/admin/reviews-moderation";
 import { PageHeader } from "@/components/admin/ui";
@@ -5,6 +6,7 @@ import { PageHeader } from "@/components/admin/ui";
 export const dynamic = "force-dynamic";
 
 export default async function AdminReviewsPage() {
+  await requirePerm("products:write");
   const reviews = await getAdminReviews();
   return (
     <div className="space-y-6">

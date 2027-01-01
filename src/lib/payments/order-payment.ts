@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendOrderConfirmation } from "@/lib/email/order";
+import { recordOrderEmail } from "@/lib/email/order-log";
 import { clearPurchasedCartItems } from "@/lib/cart/clear";
 
 // Gateway-agnostic order transitions shared by the payment webhooks
@@ -42,13 +43,14 @@ export async function markPaid(
     after: { status: "paid", ...auditAfter },
   });
 
-  await sendOrderConfirmation({
+  const sent = await sendOrderConfirmation({
     to: order.email,
     orderNumber: order.order_number,
     totalMinor: order.total_minor,
     currency: order.currency,
     items: items.map((i) => ({ name: i.product_name, quantity: i.quantity, lineTotalMinor: i.line_total_minor })),
   });
+  await recordOrderEmail(db, orderId, "confirmation", sent);
 }
 
 export async function markFailed(db: AdminDb, orderId: string) {

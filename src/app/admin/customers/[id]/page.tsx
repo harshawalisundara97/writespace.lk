@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getAdminCustomer } from "@/lib/admin/customer-queries";
@@ -9,6 +10,7 @@ import { formatMoney } from "@/lib/pricing/money";
 import { formatLkDate } from "@/lib/format/date";
 
 export default async function AdminCustomerDetail({ params }: { params: Promise<{ id: string }> }) {
+  await requirePerm("customers:write");
   const { id } = await params;
   const data = await getAdminCustomer(id);
   if (!data) notFound();

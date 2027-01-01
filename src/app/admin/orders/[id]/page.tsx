@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getAdminOrder } from "@/lib/admin/queries";
@@ -13,6 +14,7 @@ import type { OrderStatus } from "@/lib/types";
 import { formatLkDate, formatLkDateTime } from "@/lib/format/date";
 
 export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
+  await requirePerm("orders:write");
   const { id } = await params;
   const data = await getAdminOrder(id);
   if (!data) notFound();

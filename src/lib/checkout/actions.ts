@@ -2,12 +2,16 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import type { CartLine } from "@/lib/types";
 import { BLOCKED_MESSAGE, isCustomerBlocked } from "@/lib/auth/blocked";
 import { getCartId, getCartLines, getPromoCode } from "@/lib/cart/actions";
-import { clearPurchasedCartItems } from "@/lib/cart/clear";
+import { TOO_MANY, withinLimit } from "@/lib/security/rate-limit";
+import { verifyFormToken } from "@/lib/security/form-token";
 import { getActivePromotions, getStoreSettings } from "@/lib/catalog/queries";
 import { computeTotals } from "@/lib/pricing/cart-total";
 import { getPaymentProvider } from "@/lib/payments";
+import { isOnlinePaymentReady } from "@/lib/payments/online";
+import { recordOrderEmail } from "@/lib/email/order-log";
 import { orderNumber } from "@/lib/orders/number";
 import { checkoutSchema } from "@/lib/validation/checkout";
 import { codEligibility, paymentFee, toCodSettings } from "@/lib/checkout/cod";
@@ -17,6 +21,7 @@ import { customerBalance, debitRedeemedPoints } from "@/lib/loyalty/service";
 import { deliveryMethod, isDeliveryMethodEnabled, toDeliverySettings } from "@/lib/checkout/delivery";
 
 const HOLD_MINUTES = 15;
+const RELOAD = "This checkout page is out of date. Please reload it and try again.";
 
 
 export interface CheckoutResult {
@@ -34,7 +39,15 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid address" };
   }
-  const { delivery_method, payment_method, district, gift_wrap, gift_message, loyalty_points, ...contact } = parsed.data;
+  const { delivery_method, payment_method, district, gift_wrap, gift_message, loyalty_points, form_token, website, ...contact } = parsed.data;
+  if (payment_method === "online" && !isOnlinePaymentReady()) {
+    return { ok: false, error: "Online payment is not available. Please choose cash on delivery." };
+  }
+  if (website) return { ok: false, error: RELOAD };
+  if (!(await withinLimit("checkout"))) return { ok: false, error: TOO_MANY };
+  const cartId = await getCartId();
+  const page = cartId ? verifyFormToken(form_token, cartId) : null;
+  if (!cartId || !page?.ok) return { ok: false, error: RELOAD };
   // Store pickup carries no delivery address — keep contact details only.
   const address = deliveryMethod(delivery_method).needsAddress
     ? { ...contact, district: district || "" }
@@ -47,9 +60,15 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
   if (userId && await isCustomerBlocked(userId)) return { ok: false, error: BLOCKED_MESSAGE };
 
   // Recompute everything server-side — never trust client prices.
-  const [lines, code, promotions, settings, cartId] = await Promise.all([
-    getCartLines(), getPromoCode(), getActivePromotions(), getStoreSettings(), getCartId(),
+  const [lines, code, promotions, settings, { data: already }] = await Promise.all([
+    getCartLines(), getPromoCode(), getActivePromotions(), getStoreSettings(),
+    db.from("orders").select("id").eq("idempotency_key", page.key).eq("payment_method", "cod").maybeSingle(),
   ]);
+  if (already) {
+    // Same page sent again after its order went through (e.g. the reply was lost): show that order.
+    // With new things in the cart it is a stale page, and must not look like a new order.
+    return lines.length === 0 ? { ok: true, orderId: already.id, provider: "cod" } : { ok: false, error: RELOAD };
+  }
   if (lines.length === 0) return { ok: false, error: "Your cart is empty" };
   if (!isDeliveryMethodEnabled(delivery_method, toDeliverySettings(settings))) {
     return { ok: false, error: `${deliveryMethod(delivery_method).label} is not available right now` };
@@ -92,6 +111,21 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
   if (!redeem.ok) return { ok: false, error: redeem.reason };
   const totalMinor = totals.total_minor - redeem.discount_minor + codFee + gift.fee_minor;
 
+  if (cod) {
+    return placeCodOrder(db, {
+      key: page.key, cartId, lines,
+      order: {
+        customer_id: userId, email: address.email, currency: settings.currency,
+        subtotal_minor: totals.subtotal_minor, discount_minor: totals.discount_minor, shipping_minor: totals.shipping_minor,
+        tax_minor: totals.tax_minor, total_minor: totalMinor, cod_fee_minor: codFee,
+        gift_wrap: gift.gift_wrap, gift_wrap_minor: gift.fee_minor, gift_message: gift.gift_message,
+        loyalty_points_redeemed: redeem.points, loyalty_discount_minor: redeem.discount_minor,
+        shipping_address: address, delivery_method,
+      },
+    });
+  }
+
+  // ---- Online payment (off until a gateway is set up) ----
   const items = lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity }));
 
   // Reserve stock atomically (throws P0001 if short).
@@ -99,8 +133,7 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
   if (reserveErr) return { ok: false, error: "Some items just went out of stock. Please review your cart." };
 
   const idempotencyKey = crypto.randomUUID();
-  // COD has no payment window: the order is placed now, so no hold expiry.
-  const reservedUntil = cod ? null : new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();
+  const reservedUntil = new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();
 
   // Create order.
   const { data: order, error: orderErr } = await db
@@ -123,7 +156,6 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
       gift_message: gift.gift_message,
       loyalty_points_redeemed: redeem.points,
       loyalty_discount_minor: redeem.discount_minor,
-      ...(cod ? { placed_at: new Date().toISOString() } : {}),
       shipping_address: address,
       delivery_method,
       idempotency_key: idempotencyKey,
@@ -169,13 +201,6 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
     })),
   );
   if (itemsErr) return abort("Could not create order. Please try again.");
-
-  if (cod) {
-    return placeCodOrder(db, {
-      orderId: order.id, orderNumber: order.order_number, email: address.email, totalMinor, currency: settings.currency, items, cartId,
-      emailItems: lines.map((l) => ({ name: l.product_name, quantity: l.quantity, lineTotalMinor: l.unit_price_minor * l.quantity })),
-    });
-  }
 
   // Payment row + provider intent.
   const { data: payment, error: paymentErr } = await db
@@ -224,38 +249,41 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
 
 type AdminDb = ReturnType<typeof createAdminClient>;
 
+const REFUSALS: Record<string, string> = {
+  OUT_OF_STOCK: "Some items just went out of stock. Please review your cart.",
+  CART_CHANGED: "Your cart has changed, or this order was already placed. Please check your cart and try again.",
+  NOT_FOR_SALE: "Something in your cart is no longer for sale. Please remove it and try again.",
+  TOO_MANY_ORDERS: "We've had several orders with this phone number or email today. Please contact us to place another.",
+  NOT_ENOUGH_POINTS: "Could not apply your points. Please try again.",
+};
+
 /**
- * Cash on delivery: record an unpaid "cod" payment, commit the reserved stock
- * (the order is placed), clear the purchased lines from the cart, audit and email. The order stays pending_payment
+ * Cash on delivery, in one database transaction (0036): order, items, stock, payment, points and cart
+ * all change or none do, and the same page or cart can't order twice. The order stays pending_payment
  * (awaiting payment) until it is marked delivered.
  */
 async function placeCodOrder(
-  db: AdminDb,
-  o: { orderId: string; orderNumber: string; email: string; totalMinor: number; currency: string;
-    items: { variant_id: string; quantity: number }[]; emailItems: { name: string; quantity: number; lineTotalMinor: number }[];
-    cartId: string | null },
+  db: AdminDb, o: { key: string; cartId: string; lines: CartLine[]; order: Record<string, unknown> & { email: string; total_minor: number; currency: string } },
 ): Promise<CheckoutResult> {
-  const fail = async (): Promise<CheckoutResult> => {
-    await db.rpc("release_stock", { items: o.items });
-    await db.from("orders").update({ status: "cancelled", reserved_until: null }).eq("id", o.orderId);
-    return { ok: false, error: "Could not place order. Please try again." };
-  };
-  // Payment row first: while the stock is only reserved, a failure can still be undone by a release.
-  const { error: paymentErr } = await db.from("payments").insert({
-    order_id: o.orderId, provider: "cod", status: "requires_payment", amount_minor: o.totalMinor, currency: o.currency,
+  const { data, error } = await db.rpc("place_cod_order", {
+    p_key: o.key, p_cart: o.cartId, p_order: o.order,
+    p_lines: o.lines.map((l) => ({
+      variant_id: l.variant_id, quantity: l.quantity, unit_price_minor: l.unit_price_minor, product_name: l.product_name, sku: l.sku,
+    })),
   });
-  if (paymentErr) return fail();
-  const { error: commitErr } = await db.rpc("commit_stock", { items: o.items });
-  if (commitErr) {
-    await db.from("payments").update({ status: "failed" }).eq("order_id", o.orderId);
-    return fail();
+  const placed = data as { id: string; order_number: string; duplicate: boolean } | null;
+  if (error || !placed?.id) {
+    const known = Object.keys(REFUSALS).find((c) => error?.message === c);
+    if (!known) console.error("[checkout] place_cod_order failed", error?.message);
+    return { ok: false, error: known ? REFUSALS[known] : "Could not place your order. Please try again." };
   }
-  await clearPurchasedCartItems(db, o.cartId, o.items.map((i) => i.variant_id));
-  await db.from("audit_logs").insert({
-    action: "order.placed_cod", entity: "orders", entity_id: o.orderId,
-    after: { status: "pending_payment", payment_method: "cod", total_minor: o.totalMinor },
-  });
-  const { sendOrderConfirmation } = await import("@/lib/email/order");
-  await sendOrderConfirmation({ to: o.email, orderNumber: o.orderNumber, totalMinor: o.totalMinor, currency: o.currency, items: o.emailItems }).catch(() => {});
-  return { ok: true, orderId: o.orderId, provider: "cod" };
+  if (!placed.duplicate) {
+    const { sendOrderConfirmation } = await import("@/lib/email/order");
+    const sent = await sendOrderConfirmation({
+      to: o.order.email, orderNumber: placed.order_number, totalMinor: o.order.total_minor, currency: o.order.currency,
+      items: o.lines.map((l) => ({ name: l.product_name, quantity: l.quantity, lineTotalMinor: l.unit_price_minor * l.quantity })),
+    }).catch(() => false);
+    await recordOrderEmail(db, placed.id, "confirmation", sent);
+  }
+  return { ok: true, orderId: placed.id, provider: "cod" };
 }

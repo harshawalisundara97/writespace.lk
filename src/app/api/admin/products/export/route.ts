@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminContext } from "@/lib/auth/guards";
+import { can, getAdminContext } from "@/lib/auth/guards";
 import { getAdminProducts } from "@/lib/admin/catalog-queries";
 import { toMajor } from "@/lib/pricing/money";
 
@@ -12,7 +12,7 @@ function csvCell(v: unknown): string {
 
 export async function GET() {
   const ctx = await getAdminContext();
-  if (!ctx) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!ctx || !can(ctx, "products:write")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const products = await getAdminProducts();
   const header = ["name", "slug", "brand", "age_group", "status", "sku", "variant_name", "price", "compare_at", "stock"];

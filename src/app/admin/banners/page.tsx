@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import { getAdminBanners } from "@/lib/admin/catalog-queries";
 import { BannersManager } from "@/components/admin/banners-manager";
 import { PageHeader } from "@/components/admin/ui";
@@ -5,6 +6,7 @@ import { PageHeader } from "@/components/admin/ui";
 export const dynamic = "force-dynamic";
 
 export default async function AdminBannersPage() {
+  await requirePerm("promotions:write");
   const banners = await getAdminBanners();
   return (
     <div className="space-y-6">

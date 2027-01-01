@@ -1,9 +1,11 @@
+import { requirePerm } from "@/lib/auth/guards";
 import { getAdminBundles } from "@/lib/admin/bundle-queries";
 import { getAdminProducts } from "@/lib/admin/catalog-queries";
 import { BundlesManager } from "@/components/admin/bundles-manager";
 import { PageHeader } from "@/components/admin/ui";
 
 export default async function AdminBundlesPage() {
+  await requirePerm("products:write");
   const [bundles, products] = await Promise.all([getAdminBundles(), getAdminProducts()]);
   return (
     <div className="space-y-6">

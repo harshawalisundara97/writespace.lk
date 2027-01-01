@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import Link from "next/link";
 import { getAdminProducts } from "@/lib/admin/catalog-queries";
 import { ProductsTable, type ProductRow } from "@/components/admin/products-table";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CsvTools } from "@/components/admin/csv-tools";
 
 export default async function AdminProductsPage() {
+  await requirePerm("products:write");
   const products = await getAdminProducts();
   const rows: ProductRow[] = products.map((p) => ({
     id: p.id, name: p.name, variants: p.product_variants.length,

@@ -1,0 +1,154 @@
+# Production database setup
+
+For the real shop. Written 2027-01-01. Nothing here has been run on a real Supabase project yet.
+What still blocks launch is in [LAUNCH_BLOCKERS.md](LAUNCH_BLOCKERS.md).
+
+**Never run on production:** `supabase/seed.sql`, `supabase/setup.sql` (sample products, fake orders), `supabase db reset`,
+`supabase db push --include-seed`, `npm run db:seed`, or `supabase config push` (the local config turns email confirmation off).
+
+## Decisions before creating the project
+
+| Setting | Use | Why |
+|---|---|---|
+| Region | **Southeast Asia (Singapore), `ap-southeast-1`** | Fastest from Sri Lanka. It can't be changed later. See [Region](#region). |
+| Plan | Pro | Free projects pause after a week without activity and have no automatic backups. |
+| "Automatically expose new tables" | Off | Migration 0035 grants exactly what the app needs. It also works if this is left on. |
+| Database password | Generated, in a password manager | Needed once, when applying the migrations. Never put it in Vercel or chat. |
+
+## Steps
+
+1. **Create** an empty project with the settings above. Don't add tables by hand.
+2. **Check it is empty.** In the SQL Editor run [1_check_empty.sql](../supabase/production/1_check_empty.sql). All rows must be `true`.
+3. **Apply the migrations** from a clean checkout of the approved `main`. The second-to-last command only lists what would run: expect exactly `0001` to `0035`.
+
+   ```bash
+   npx supabase login
+   ```
+   ```bash
+   npx supabase link --project-ref YOUR-PROJECT-REF
+   ```
+   ```bash
+   npx supabase db push --dry-run
+   ```
+   ```bash
+   npx supabase db push
+   ```
+
+   If one fails, stop. Earlier migrations stay applied, so fix the cause before running it again. On a project with no data yet, starting over with a new project is simplest.
+4. **Verify.** Run [2_verify.sql](../supabase/production/2_verify.sql). All 12 rows must be `true`.
+5. **Set up sign-in** (Supabase → Authentication):
+   - **Confirm email: on.** This is essential: with it off, anyone could register a customer's address and receive their guest orders.
+   - Minimum password length 8 or more, and leaked-password protection if your plan has it.
+   - Site URL: the real address. Redirect URLs: that address followed by `/**`.
+   - Custom SMTP (for example Resend). Supabase's built-in email is only meant for testing.
+6. **Create the first admin.** Add the owner under Authentication → Users with a strong, unique password. Then run [3_first_admin.sql](../supabase/production/3_first_admin.sql) with that email. It refuses if an admin already exists or the email isn't verified. Add everyone else from Admin → Staff.
+7. **Unlink** so later commands on this computer can't reach production:
+
+   ```bash
+   npx supabase unlink
+   ```
+8. **Before opening,** in Admin: add categories, products and stock; set delivery fees, support email, phone and address; then turn on cash on delivery. It is **off** until you do, and checkout takes no orders.
+
+Every later schema change is a new numbered migration, applied with step 3. A migration that adds a table must also grant access to it, as 0035 does.
+
+## Migration review
+
+Run all of them, in number order. None contains products, customers, orders, reviews or logins.
+
+| # | What it does | Notes |
+|---|---|---|
+| 0001 | Core tables, order/payment/stock types, settings row, account trigger | Inserts one settings row |
+| 0002 | Row level security and policies | Needs 0001 |
+| 0003 | Stock reserve, release, commit, restock | Callable by anyone until 0030 |
+| 0004 | Product photo bucket (public read) | |
+| 0005 | Shop contact and social fields | |
+| 0006 | Wishlists | |
+| 0007 | Product specifications | |
+| 0008 | Bundles | |
+| 0009 | Bulk price tiers | |
+| 0010 | Delivery method on orders | |
+| 0011 | Saved addresses | |
+| 0012 | Delivery settings | |
+| 0013 | Audit log for admins only | Tightens 0002 |
+| 0014 | Cash on delivery settings, order payment method | Off by default |
+| 0015 | Courier tracking | |
+| 0016 | Back-in-stock alerts | |
+| 0017 | Cart reminder tracking | |
+| 0018 | Gift wrap | Off by default |
+| 0019 | Loyalty points | Off by default |
+| 0020 | Business quotes | |
+| 0021 | Return points when an order is cancelled | |
+| 0022 | Secret link for quotes | |
+| 0023 | Quote to invoice order | Adds `invoice` as a payment method |
+| 0024 | Search synonyms and missed searches | Inserts 25 search words. Real reference data, not samples; the Sinhala and Tamil words need a native speaker's check |
+| 0025 | Frequently bought together | |
+| 0026 | Attach guest orders to verified accounts | Only safe with Confirm email on |
+| 0027 | Notification preferences | |
+| 0028 | School book lists | |
+| 0029 | Review photos and votes, private bucket | |
+| 0030 | Closes stock functions to the public; only admins manage admins | **Security fix: never stop before this one** |
+| 0031 | Customers can't unblock themselves or change their stored email | Security fix |
+| 0032 | Reviews can't self-approve or fake "verified" | Security fix; its update affects 0 rows on an empty database |
+| 0033 | Links orders to carts | |
+| 0034 | Safe stock adjustments | In the WS-004 pull request |
+| 0035 | Explicit access grants | **New. Without it every query fails on a new project** |
+
+### Why 0035 is needed
+
+The older migrations relied on Supabase giving the app access to new tables automatically.
+Supabase [stopped doing that for new projects](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically.md) from 30 May 2026.
+On a local copy with the new behaviour, 0001–0034 installed without errors, but visitors, customers and the server were all refused. Policies are unchanged.
+
+## What was checked
+
+Locally on Postgres 15 with stand-ins for Supabase's own tables:
+
+- 36 tables, all with row level security; 59 policies; 19 triggers enabled; every constraint and index valid.
+- Visitors read only published products and public settings. They can't read orders, customers, payments, staff or logs.
+- Customers see only their own orders and details. They can't change an order, unblock themselves, become admin or run stock functions.
+- Staff can't promote themselves. Only admins read the audit log.
+
+Not checked: a real Supabase project, its actual Postgres version, or its Auth and Storage services. Step 4 covers most of that.
+
+Sixteen links between tables have no index. That's harmless at launch size; add indexes if Supabase's performance advisor flags them.
+
+## Region
+
+The earlier suggestion of US East only matched where the functions run now. It is the wrong choice for customers in Sri Lanka.
+
+Median connection time from this Mac (UTC+5:30), eight tries each, one connection, 2027-01-01:
+
+| Region | Time | Supabase | Vercel |
+|---|---|---|---|
+| **Singapore** | **48 ms** | `ap-southeast-1` | `sin1` |
+| Mumbai | 100 ms | `ap-south-1` | `bom1` |
+| Frankfurt | 142 ms | `eu-central-1` | `fra1` |
+| N. Virginia | 280 ms | `us-east-1` | `iad1` (today) |
+
+- Visitors from here already enter Vercel through Singapore, then cross to Virginia for every page.
+- Each page makes several database calls, so functions and database must sit together. Moving only one of them makes pages slower.
+- Before the production deploy, add `"regions": ["sin1"]` to `vercel.json`. It isn't done yet because it should go with the database.
+- Repeat the test on a Sri Lankan mobile connection before creating the project, as routes differ between providers.
+
+## Vercel variables
+
+Found by searching the source. Set them for **Production only**, so previews can't touch real orders. Mark secrets as Sensitive.
+
+| Name | Secret | Needed |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | No | Before deploying |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Before deploying |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Yes, full database access** | Before deploying |
+| `NEXT_PUBLIC_SITE_URL` | No | Before deploying (set to the vercel.app address; change it for a real domain) |
+| `RESEND_API_KEY` | **Yes** | Before real orders |
+| `ORDER_EMAIL_FROM` | No | Before real orders; must use a domain verified in Resend |
+| `CONTACT_INBOX` | No | Before real orders, or set the support email in admin |
+| `CRON_SECRET` | **Yes** | Only for cart reminder emails |
+| `UNSUBSCRIBE_SECRET` | **Yes** | Same; falls back to `CRON_SECRET` |
+
+Leave unset for a cash-only launch: `PAYMENT_PROVIDER`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`,
+`PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET`, `PAYHERE_SANDBOX`, `PAYHERE_APP_ID`, `PAYHERE_APP_SECRET`,
+`NEXT_PUBLIC_GOOGLE_AUTH_ENABLED`, `NEXT_PUBLIC_PLAY_ENABLED`, `DEMO_CATALOG`.
+
+Vercel sets `VERCEL_ENV` itself. `NEXT_PUBLIC_CURRENCY` is in `.env.example` but nothing reads it.
+If Supabase is added through Vercel, check that these exact names were created.

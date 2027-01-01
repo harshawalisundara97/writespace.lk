@@ -1,3 +1,4 @@
+-- LOCAL / DEMO ONLY. Sample products and fake orders. Never run this on the production database.
 -- WriteSpace.lk — seed data (sample stationery, kids + adults)
 -- Prices are LKR minor units (cents): LKR 1,250.00 => 125000
 -- Run after migrations. Idempotent-ish: uses fixed slugs/SKUs.

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { TOO_MANY, withinLimit } from "@/lib/security/rate-limit";
 import { adoptGuestCart } from "@/lib/cart/adopt";
 import { BLOCKED_MESSAGE, isCustomerBlocked } from "@/lib/auth/blocked";
 
@@ -10,6 +11,7 @@ export interface AuthResult { ok: boolean; error?: string }
 export async function signIn(formData: FormData): Promise<AuthResult> {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
+  if (!(await withinLimit("sign_in", email))) return { ok: false, error: TOO_MANY };
   const supabase = await createClient();
   const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { ok: false, error: error.message };
@@ -34,6 +36,7 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
   const password = String(formData.get("password") ?? "");
   const fullName = String(formData.get("full_name") ?? "");
   if (password.length < 8) return { ok: false, error: "Password must be at least 8 characters" };
+  if (!(await withinLimit("sign_up", email))) return { ok: false, error: TOO_MANY };
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email, password,
@@ -52,6 +55,7 @@ export async function signOut() {
 export async function requestPasswordReset(email: string): Promise<AuthResult> {
   const { hasSupabase } = await import("@/lib/env");
   if (!hasSupabase()) return { ok: true }; // demo: acknowledge without sending
+  if (!(await withinLimit("password_reset", email))) return { ok: false, error: TOO_MANY };
   const supabase = await createClient();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl}/login` });

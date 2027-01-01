@@ -91,31 +91,34 @@ export function renderOrderEmail(kind: OrderEmailKind, d: OrderEmailData): { sub
   }
 }
 
-// Sends via Resend when configured; otherwise logs and no-ops so local/dev
-// flows (and the webhook) never fail just because email isn't set up.
-async function send(kind: OrderEmailKind, d: OrderEmailData): Promise<void> {
+// Sends via Resend. True only when Resend accepted the email; false when it was
+// refused or email isn't set up. Never throws, so an order never fails on email.
+async function send(kind: OrderEmailKind, d: OrderEmailData): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.ORDER_EMAIL_FROM ?? "WriteSpace.lk <orders@writespace.lk>";
   const { subject, html } = renderOrderEmail(kind, d);
   if (!key) {
-    console.info(`[email] (skipped, no RESEND_API_KEY) ${kind} ${d.orderNumber} -> ${d.to}`);
-    return;
+    console.info(`[email] (skipped, no RESEND_API_KEY) ${kind} ${d.orderNumber}`);
+    return false;
   }
   try {
-    await new Resend(key).emails.send({ from, to: d.to, subject, html });
+    const { error } = await new Resend(key).emails.send({ from, to: d.to, subject, html });
+    if (!error) return true;
+    console.error(`[email] failed to send ${kind} email`, error);
   } catch (e) {
     console.error(`[email] failed to send ${kind} email`, e);
   }
+  return false;
 }
 
-export async function sendOrderConfirmation(d: OrderEmailData): Promise<void> {
-  await send("confirmation", d);
+export async function sendOrderConfirmation(d: OrderEmailData): Promise<boolean> {
+  return send("confirmation", d);
 }
 
-export async function sendOrderShipped(d: OrderEmailData): Promise<void> {
-  await send("shipped", d);
+export async function sendOrderShipped(d: OrderEmailData): Promise<boolean> {
+  return send("shipped", d);
 }
 
-export async function sendOrderRefunded(d: OrderEmailData): Promise<void> {
-  await send("refunded", d);
+export async function sendOrderRefunded(d: OrderEmailData): Promise<boolean> {
+  return send("refunded", d);
 }

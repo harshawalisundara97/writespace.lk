@@ -1,7 +1,9 @@
+import { requirePerm } from "@/lib/auth/guards";
 import { ProductForm } from "@/components/admin/product-form";
 import { getAdminCategories } from "@/lib/admin/catalog-queries";
 
 export default async function NewProductPage() {
+  await requirePerm("products:write");
   const categories = await getAdminCategories();
   return (
     <div className="space-y-6">

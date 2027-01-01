@@ -2,7 +2,7 @@
 
 > Current state only, not a diary. Per-task detail: the plan docs below + Git.
 > Pre-2026-11-19 detailed log: [docs/archive/PROGRESS_2026-11-17.md](docs/archive/PROGRESS_2026-11-17.md) (read only if needed).
-> **Last updated:** 2026-12-23 · **Branch:** `main` · **Last commit:** see `git log`
+> **Last updated:** 2027-01-01 · **Branch:** `ws-004-safe-product-stock` · **Last commit:** see `git log`
 
 ## Status
 Storefront + admin dashboard are feature-complete and committed. Without Supabase env vars
@@ -11,6 +11,12 @@ against a **local Supabase** (config added in `c41f981`). Production Supabase, S
 and Resend keys: **not set / unknown**. `vercel.json` exists; production deploy status: **unknown — confirm**.
 
 ## Current task
+- **Production security (two critical areas): code done and tested locally, 2027-01-01. Not finished: see "Still to do".** Owner's rules: no Supabase project, production migration, merge or deploy without Harsha's approval; ask for approval of the production database only after both areas and the steps below are done.
+  1. **Admin lock:** missing keys → 503 maintenance, never an open admin; middleware, every admin page, action and API route check permission on the server (`src/middleware.ts`, `src/lib/auth/guards.ts`, `src/lib/env.ts`). Migration `0035` = least-privilege grants and policies; staff and admins get no extra direct database access.
+  2. **Fake / duplicate orders:** migration `0036` places and cancels cash orders in one transaction; signed checkout-page token (`src/lib/security/form-token.ts`), request limits (`rate-limit.ts`), Sri Lankan phone check (`src/lib/validation/phone.ts`), trap fields, max 5 cash orders a day per phone and per email.
+  - Side effects: deploying without all three Supabase keys shows a maintenance page on the live site; local demo admin needs `ALLOW_DEMO_ADMIN=1` with `next dev`.
+  - **Still to do:** (a) `addToCart` should refuse unpublished products (the order itself already does); (b) bring `docs/PRODUCTION_DATABASE_SETUP.md` and `docs/LAUNCH_BLOCKERS.md` up to date: they predate `0036` (now 36 migrations, 37 tables) and these fixes; (c) local production-server check of `/admin` and `/api/admin/*` without keys, and a browser checkout; (d) then ask Harsha to approve the production database.
+  - Known facts for (b): Vercel functions run in `iad1` (US East), plan is Hobby (non-commercial only); recommend Supabase `ap-southeast-1` + Vercel `sin1` (a Supabase region cannot be changed later); `writespace.lk` is not in DNS yet; about $45/month for Supabase Pro + Vercel Pro before tax and usage. Still open: no password reset page, no MFA, no new-order alert for staff, bot service (BotID) only testable on a deployed preview.
 - **WS-004** (safe product, price and stock saving): built on branch `ws-004-safe-product-stock` 2027-01-01, PR open. Needs migration `0034`. Local Supabase check still to run. Details: [TASK_BACKLOG.md](TASK_BACKLOG.md) WS-004.
 - WS-001 (interactive `/play` drag-and-drop shop, flag `NEXT_PUBLIC_PLAY_ENABLED`): **DONE — closed by Harsha 2026-12-23** after a drag test on a real phone; merged in PR #4 (`49623f2`). The flag is still off on the live site. All six phases — pointer tilt + Framer drag with long-press-to-pick-up on touch, tap/keyboard fallback, 3D basket, scroll-story intro, reduced-motion, demo degradation. New: `src/app/play/`, `src/components/play/*`, `src/lib/play/*`, homepage `PlayEntry`, `tests/e2e/play.spec.ts`; `src/lib/env.ts` flag; `playwright.config.ts` passes the flag. Details: [TASK_BACKLOG.md](TASK_BACKLOG.md) WS-001.
 - RCAT-01 (demo catalogue switch `DEMO_CATALOG`, default `sample`; sample fixtures split out unchanged) verified and committed 2026-11-29. Plan: [docs/REAL_CATALOG_PREVIEW_PLAN.md](docs/REAL_CATALOG_PREVIEW_PLAN.md); RCAT-02 waits for product prices. Real product images (uncommitted): 21 in `public/images/products/`, report in `product-photos/MAPPING_REPORT.md`.
@@ -56,7 +62,7 @@ Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN
 - TASK-NEXT-010d native-speaker review of si/ta strings (human task).
 - CUST-05: owner creates the Google OAuth client (steps in the plan's CUST-05 notes), then one real Google sign-in.
 - CUST-06, 09 (see customer enhancements plan; both wait on owner decisions); CUST-01 synonym wording needs owner/native review.
-- Launch setup: production Supabase (run migrations `0001`–`0034` or `supabase/setup.sql`; keep Auth "Confirm email" ON — CUST-04 relies on it), `RESEND_API_KEY` + `ORDER_EMAIL_FROM`, payment keys, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`/`UNSUBSCRIBE_SECRET`, persistent deploy.
+- Launch setup: follow [docs/PRODUCTION_DATABASE_SETUP.md](docs/PRODUCTION_DATABASE_SETUP.md) (migrations only, never `setup.sql`/`seed.sql`); open blockers in [docs/LAUNCH_BLOCKERS.md](docs/LAUNCH_BLOCKERS.md).
 
 ## Decisions
 - Money = integer minor units (LKR cents); format only at display.
@@ -76,8 +82,6 @@ Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN
 - Audit 2026-11-27 findings (SEC/BUG/IMP IDs) live in [docs/AUDIT_2026-11-27.md](docs/AUDIT_2026-11-27.md); items below are the older list.
 - Demo mode: admin writes no-op / show a toast by design.
 - Cart and checkout need Supabase; not browser-checkable in demo mode.
-- `/track` has no rate limiting.
-- Loyalty: two simultaneous checkouts could double-spend points.
 - Back-in-stock: restocks from cancelled/refunded orders don't notify.
 - Invoice (B2B) orders: refunds are manual bank refunds.
 - si/ta: UI strings only (product content English); system fonts.
@@ -92,6 +96,22 @@ Details and per-task notes: [docs/NEXT_FEATURES_PLAN.md](docs/NEXT_FEATURES_PLAN
 - Open: Stripe LKR support / day-1 gateway (ARCHITECTURE.md §12).
 
 ## Last verification
+2027-01-01 — Production security (admin lock, `0035`, `0036`, order protection). Run again with `npm test`, `npm run test:db`, `npm run typecheck`, `npm run build`.
+| Check | Result |
+|---|---|
+| App tests (`npm test`) | 562/562 pass |
+| Database tests (`npm run test:db`, throwaway local Postgres 15, all 36 migrations) | 176/176 pass, three runs in a row |
+| Sabotage check: broad grants, no cart lock, no phone lock (on a copy) | all three caught (11, 2, 2 failures) |
+| Type check | OK |
+| ESLint on changed files | 0 errors, 18 warnings |
+| Production build | OK |
+| `setup.sql` builds from empty (local/demo copy) | OK, 37 tables, same as the migrations |
+
+- **Access** (`tests/db/access.sh`, old and new Supabase default grants): signed-out, customer, staff with every permission, admin and server key tested separately; drafts, staff notes, roles and account locks hidden; audit log add-only; first-admin and production check scripts.
+- **Orders** (`tests/db/orders.sh`): 30 clicks at once → 1 order; same cart from 20 tabs → 1; 40 shoppers for 10 items → 10 orders, stock 0, never negative; staff stock cuts during 30 orders all add up; a failure at any step leaves no order and stock unchanged; 20 cancels at once restock once; phone, email and request limits hold under load.
+- **App:** `admin-lockdown`, `admin-authorization`, `admin-guards`, `order-protection`, `form-limits`, `cash-only-checkout`, `truthful-results`, `quote-order` in `tests/unit/`.
+- **Not tested:** a real Supabase project, a browser checkout with the new token, a deployed site, real email sending.
+
 2026-11-30 — WS-001: typecheck OK, eslint 0 errors, vitest 398/398 (17 new in `play-basket`/`play-hit-test`), Playwright e2e 7/7 (`tests/e2e/play.spec.ts`: entry, stage, tap-add, stepped-pointer drag-add, basket qty/total, reduced-motion, mobile 375px + no overflow), build OK. The e2e webServer ran with `.env.local` Supabase set → it also exercised the real-cart mirror + the Checkout path. Demo browser (:3005): tap-add, basket subtotal (5 items = LKR 9,450), decrement/remove, "preview, not saved", mobile zero overflow. Real phone: dragging to the basket worked (Harsha, 2026-12-23). (`npx playwright install chromium` was run locally.)
 2026-11-29 — PREV-01: typecheck, vitest 374/374 (3 new in `lk-date.test.ts`), build OK, eslint clean on changed files.
 Local demo (:3001): PDP "Add to cart" shows the preview notice, no "Added" state; admin order + /track show the same time.
@@ -145,6 +165,5 @@ Local DB had lost the `@writespace.test` staff logins; `staffprod` recreated fro
 (port 3000 was used by another project).
 
 ## Next recommended task
-AUD-04 — clear cart after order + checkout insert errors (no dependencies) — see
-[docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md). Owner-blocked items unchanged: CUST-06, CUST-09, TASK-NEXT-001d,
-CUST-05 OAuth client. Uncommitted CUST-01–05, 07, 08, NEXT-004c/d, AUD-01, AUD-02 and AUD-03 work still awaits commit approval.
+Finish "Still to do" under Current task (production security), then ask Harsha to approve the production database setup.
+After that: AUD-05 onwards in [docs/AUDIT_FIX_PLAN.md](docs/AUDIT_FIX_PLAN.md). Owner-blocked: CUST-06, CUST-09, TASK-NEXT-001d, CUST-05 OAuth client.

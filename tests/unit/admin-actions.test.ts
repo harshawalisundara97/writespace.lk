@@ -5,7 +5,7 @@ const h = vi.hoisted(() => ({
   responder: null as unknown as Responder,
   calls: [] as FakeCall[],
   perm: vi.fn(async (_p: string): Promise<{ ok: true; ctx: unknown } | { ok: false; error: string }> => ({ ok: true, ctx: { userId: "admin-1", role: "admin", permissions: [] } })),
-  shipped: vi.fn(async () => {}),
+  shipped: vi.fn(async () => true),
   refunded: vi.fn(async () => {}),
   gatewayRefund: vi.fn(async (_i: unknown) => ({ providerRefundId: "re_1", status: "succeeded" })),
   providerName: null as string | null,
@@ -117,7 +117,7 @@ describe("transitionOrder", () => {
   const order = (status: string) => (c: FakeCall) =>
     c.table === "orders" && c.op === "select"
       ? { data: { status, order_number: "WS-1", email: "a@example.test", total_minor: 1000, currency: "LKR", tracking_number: "TR1" } }
-      : { data: null };
+      : c.table === "orders" && c.op === "update" ? { data: { id: "o1" } } : { data: null };
 
   it("returns not found for a missing order", async () => {
     expect(await transitionOrder("o1", "paid")).toEqual({ ok: false, error: "Order not found" });

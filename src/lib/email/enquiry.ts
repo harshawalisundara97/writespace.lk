@@ -56,13 +56,13 @@ export function renderEnquiryEmail(d: EnquiryData): { subject: string; html: str
   return { subject: `New enquiry: ${d.subject}`, html: shell("New customer enquiry", body) };
 }
 
-// Sends the enquiry to the store inbox via Resend when configured; otherwise
-// logs and no-ops so demo/dev flows never fail just because email isn't set up.
+// Sends the enquiry to the store inbox via Resend. Nothing else stores it, so
+// anything short of Resend accepting it is a failure the customer must see.
 // `replyTo` is the customer's address, so staff can reply directly.
 export async function sendEnquiry(
   d: EnquiryData,
   inbox?: string | null,
-): Promise<{ ok: boolean; delivered: boolean }> {
+): Promise<"sent" | "not_configured" | "failed"> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.ORDER_EMAIL_FROM ?? "WriteSpace.lk <orders@writespace.lk>";
   const to = process.env.CONTACT_INBOX ?? inbox ?? "";
@@ -70,15 +70,16 @@ export async function sendEnquiry(
 
   if (!key || !to) {
     console.info(
-      `[enquiry] (skipped, ${!key ? "no RESEND_API_KEY" : "no inbox"}) "${d.subject}" from ${d.email}`,
+      `[enquiry] (${!key ? "no RESEND_API_KEY" : "no inbox"}) one enquiry was refused`,
     );
-    return { ok: true, delivered: false };
+    return "not_configured";
   }
   try {
-    await new Resend(key).emails.send({ from, to, subject, html, replyTo: d.email });
-    return { ok: true, delivered: true };
+    const { error } = await new Resend(key).emails.send({ from, to, subject, html, replyTo: d.email });
+    if (!error) return "sent";
+    console.error("[enquiry] failed to send", error);
   } catch (e) {
     console.error("[enquiry] failed to send", e);
-    return { ok: false, delivered: false };
   }
+  return "failed";
 }

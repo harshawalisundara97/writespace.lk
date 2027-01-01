@@ -35,9 +35,9 @@ export function QuotePricer({ quoteId, status, items, shippingMinor, adminNotes 
     lines: lines.map((l) => ({ id: l.id, quoted_unit_minor: l.quoted_unit_minor })),
     shipping_minor: toMinor(shipping) ?? 0, valid_days: Math.round(Number(days) || 0), admin_notes: notes,
   });
-  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, okMsg: string) => start(async () => {
+  const run = (fn: () => Promise<{ ok: boolean; error?: string; warning?: string }>, okMsg: string) => start(async () => {
     const r = await fn();
-    if (r.ok) { toast(okMsg); router.refresh(); } else toast(r.error ?? "Something went wrong", "error");
+    if (r.ok) { if (r.warning) toast(r.warning, "error"); else toast(okMsg); router.refresh(); } else toast(r.error ?? "Something went wrong", "error");
   });
   const applyDiscount = () => {
     const f = 1 - Math.min(100, Math.max(0, Number(pct) || 0)) / 100;

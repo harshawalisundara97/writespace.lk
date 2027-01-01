@@ -1,10 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasSupabase } from "@/lib/env";
-import { requireAdmin } from "@/lib/auth/guards";
+import { requirePerm } from "@/lib/auth/guards";
 import { StaffManager } from "@/components/admin/staff-manager";
 
 export default async function AdminStaffPage() {
-  const ctx = await requireAdmin();
+  const ctx = await requirePerm("staff:write");
   if (!hasSupabase()) {
     return (
       <div className="space-y-6">

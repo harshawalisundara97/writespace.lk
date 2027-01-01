@@ -7,9 +7,10 @@ import { assertTransition, commitsStockBeforePayment, type OrderPaymentMethod } 
 import { paymentProviderByName } from "@/lib/payments";
 import type { OrderStatus } from "@/lib/types";
 import { awardOrderPoints, reverseOrderPoints } from "@/lib/loyalty/service";
+import { recordOrderEmail } from "@/lib/email/order-log";
 import { trackingSchema, type TrackingInput } from "@/lib/validation/admin";
 
-export async function transitionOrder(orderId: string, to: OrderStatus): Promise<{ ok: boolean; error?: string }> {
+export async function transitionOrder(orderId: string, to: OrderStatus): Promise<{ ok: boolean; error?: string; warning?: string }> {
   const perm = await checkPerm("orders:write");
   if (!perm.ok) return perm;
   const ctx = perm.ctx;
@@ -25,44 +26,54 @@ export async function transitionOrder(orderId: string, to: OrderStatus): Promise
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Invalid transition" };
   }
-  await db.from("orders").update({ status: to }).eq("id", orderId);
+  // Stock was taken when the order was placed, so cancelling puts it back: status, stock and payment
+  // change in one transaction (0036). If the stock can't go back, the order isn't cancelled.
+  if (commitsStockBeforePayment(method) && to === "cancelled") {
+    const { data: done, error } = await db.rpc("cancel_stocked_order", { p_order: orderId, p_from: order.status, p_actor: ctx.userId });
+    if (error) return { ok: false, error: "Could not cancel the order. Nothing was changed. Please try again." };
+    if (!done) return { ok: false, error: "This order was just changed by someone else. Reload the page." };
+    revalidatePath(`/admin/orders/${orderId}`);
+    revalidatePath("/admin/orders");
+    return { ok: true };
+  }
+  // Only if the status is still what we checked, so two people can't both cancel (and restock) it.
+  const { data: moved, error: moveErr } = await db.from("orders").update({ status: to })
+    .eq("id", orderId).eq("status", order.status).select("id").maybeSingle();
+  if (moveErr) return { ok: false, error: "Could not update the order. Please try again." };
+  if (!moved) return { ok: false, error: "This order was just changed by someone else. Reload the page." };
   await db.from("audit_logs").insert({
     actor: ctx.userId, action: "order.transition", entity: "orders", entity_id: orderId,
     before: { status: order.status }, after: { status: to },
   });
 
-  // Cash on delivery: cash collected on delivery; stock was committed at
-  // checkout, so a cancelled / refused COD order goes back on the shelf.
+  let warning: string | undefined;
+  // Cash on delivery: cash collected on delivery.
   if (cod && to === "delivered") {
-    await db.from("payments").update({ status: "succeeded" }).eq("order_id", orderId);
-    await db.from("audit_logs").insert({
+    const { error: payErr } = await db.from("payments").update({ status: "succeeded" }).eq("order_id", orderId);
+    if (payErr) warning = "Order marked delivered, but the cash payment could not be recorded.";
+    else await db.from("audit_logs").insert({
       actor: ctx.userId, action: "order.cod_collected", entity: "orders", entity_id: orderId,
       after: { payment_status: "succeeded", amount_minor: order.total_minor },
     });
   }
-  if (commitsStockBeforePayment(method) && to === "cancelled") {
-    const { data: items } = await db.from("order_items").select("variant_id,quantity").eq("order_id", orderId);
-    const restock = (items ?? []).filter((i) => i.variant_id).map((i) => ({ variant_id: i.variant_id, quantity: i.quantity }));
-    if (restock.length) await db.rpc("restock", { items: restock, who: ctx.userId });
-    await db.from("payments").update({ status: "failed" }).eq("order_id", orderId);
-  }
-
   // Loyalty: credit points once the goods are in the customer's hands.
   if (to === "delivered") await awardOrderPoints(db, orderId, ctx.userId);
 
   // Notify the customer when the order ships.
   if (to === "shipped" && order.email) {
     const { sendOrderShipped } = await import("@/lib/email/order");
-    await sendOrderShipped({
+    const sent = await sendOrderShipped({
       to: order.email, orderNumber: order.order_number,
       totalMinor: order.total_minor, currency: order.currency,
       trackingNumber: order.tracking_number,
     });
+    await recordOrderEmail(db, orderId, "shipped", sent);
+    if (!sent) warning = "Order updated, but the customer's email could not be sent.";
   }
 
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin/orders");
-  return { ok: true };
+  return { ok: true, ...(warning ? { warning } : {}) };
 }
 
 // Courier + tracking number/link shown to the customer on /track (TASK-NEXT-003).
