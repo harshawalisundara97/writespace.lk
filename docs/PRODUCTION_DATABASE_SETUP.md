@@ -1,6 +1,6 @@
 # Production database setup
 
-For the real shop. Written 2027-01-01. Nothing here has been run on a real Supabase project yet.
+For the real shop. Written 2027-01-01. **Steps 1 to 4 are done on the hosted `writespace` project (2027-01-01). Continue from step 5.**
 What still blocks launch is in [LAUNCH_BLOCKERS.md](LAUNCH_BLOCKERS.md).
 
 **Never run on production:** `supabase/seed.sql`, `supabase/setup.sql` (sample products, fake orders), `supabase db reset`,
@@ -36,7 +36,7 @@ Do steps 1 to 7 **before** merging to `main`. Merging deploys the live site, and
    `yjkcrqkumxttgvnzgypg` is the `writespace` project. **Without `--remote`, this tool (3.8.0) uses the local database.** If it asks for the database password, type it in the terminal only.
 
    If one fails, stop. Earlier migrations stay applied, so fix the cause before running it again. On a project with no data yet, starting over with a new project is simplest.
-4. **Verify.** Run [2_verify.sql](../supabase/production/2_verify.sql). All 14 rows must be `true`.
+4. **Verify.** Run [2_verify.sql](../supabase/production/2_verify.sql). All 14 rows must be `true`. *(Done 2027-01-01: 14 of 14.)* From a terminal: `npx supabase db query --remote=yjkcrqkumxttgvnzgypg --read-only --file supabase/production/2_verify.sql`. Row 12 turns `false` once you add products.
 5. **Set up sign-in** (Supabase → Authentication):
    - **Confirm email: on.** This is essential: with it off, anyone could register a customer's address and receive their guest orders.
    - Minimum password length 8 or more, and leaked-password protection if your plan has it.
@@ -117,7 +117,9 @@ What they showed:
 
 - **Installing from nothing:** on an empty local Supabase database (Postgres 15, with the real sign-in and storage tables), all 36 applied and all 14 rows were `true`.
 
-Not checked: a hosted Supabase project. New ones probably run Postgres 17, and these tests used 15. Steps 1 to 4 on the Free plan test that at no cost: if anything fails, delete the project and start again.
+- **Hosted `writespace` project (Postgres 17.11):** all 36 applied without errors and all 14 rows were `true`.
+
+Not checked: the shop running against the hosted project, or the first-admin script on it.
 
 Sixteen links between tables have no index. That's harmless at launch size; add indexes if Supabase's performance advisor flags them.
 

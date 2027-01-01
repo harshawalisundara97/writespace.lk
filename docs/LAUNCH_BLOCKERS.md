@@ -2,7 +2,7 @@
 
 Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUCTION_DATABASE_SETUP.md).
 
-**Verdict:** the database setup is approved (2027-01-01) and ready to be created. The admin lock and order protection are built and tested locally, not deployed. The shop is **not** ready for real orders: see sections 2 and 3.
+**Verdict:** the production database exists and passed its checks (2027-01-01). The site isn't connected to it yet. The admin lock and order protection are built and tested locally, not deployed. The shop is **not** ready for real orders: see sections 2 and 3.
 
 ## 1. Required before database creation
 
@@ -19,7 +19,8 @@ Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUC
 | ☐ | Move to Supabase Pro ($25 a month) before real customer data goes in | You |
 | ☐ | Move off Vercel Hobby to Pro ($20 a month per deploying person). The team is on it, and [Vercel's terms](https://vercel.com/legal/terms) allow it only for personal or non-commercial use | You |
 | ☐ | Review the WS-004 pull request now, but **merge it last**, after the other steps in this section. Merging to `main` deploys the live site, and until the Supabase variables are set it will show a maintenance page instead of today's preview | You |
-| ☐ | Database applied and all 14 verification rows `true` | You, with the guide |
+| ☑ | Database applied and all 14 verification rows `true` | Done 2027-01-01 |
+| ☐ | Sign-in settings and the first admin (steps 5 and 6 of the guide) | You |
 | ☐ | Set the four "before deploying" variables, for Production only | You |
 | ☑ | **No demo mode in production.** With a Supabase variable missing, the site shows a maintenance page and the admin stays shut. The live address still has the old behaviour (open `/admin`, sample data only) until this is deployed | Done, not deployed |
 | ☑ | Functions set to Sydney (`syd1`) in `vercel.json`, next to the database | Done, not deployed |
@@ -93,4 +94,4 @@ That's why staff should phone first-time customers.
 2027-01-01, all local: type check, 569 app tests, 176 database tests, lint on changed files (0 errors) and the production build pass.
 On production builds: with no keys `/admin` and `/api/admin/*` return 503; with keys, signed-out visitors and customers are refused.
 In a browser on local Supabase: a cash order, two tabs ordering at once (one order), a bad phone, a draft product, and cancelling twice (stock returned once).
-Not tested: a hosted Supabase project, a deployed site, or real email delivery.
+Not tested: the shop running against the hosted project, a deployed site, or real email delivery.
