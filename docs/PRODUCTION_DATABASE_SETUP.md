@@ -10,7 +10,7 @@ What still blocks launch is in [LAUNCH_BLOCKERS.md](LAUNCH_BLOCKERS.md).
 
 | Setting | Use | Why |
 |---|---|---|
-| Region | **Southeast Asia (Singapore), `ap-southeast-1`** | Fastest from Sri Lanka. It can't be changed later. See [Region](#region). |
+| Region | **Sydney, `ap-southeast-2`** (the existing `writespace` project) | Harsha's choice. It can't be changed later. See [Region](#region). |
 | Plan | Free to set up and check; **Pro before any real customer data** | Free projects pause after about a week of low activity and have no automatic backups. Pro is $25 a month. |
 | "Automatically expose new tables" | Off | Migration 0035 grants exactly what the app needs. It also works if this is left on. |
 | Database password | Generated, in a password manager | Needed once, when applying the migrations. Never put it in Vercel or chat. |
@@ -19,8 +19,8 @@ What still blocks launch is in [LAUNCH_BLOCKERS.md](LAUNCH_BLOCKERS.md).
 
 Do steps 1 to 7 **before** merging to `main`. Merging deploys the live site, and without the Supabase variables it shows a maintenance page.
 
-1. **Create** an empty project with the settings above. Don't add tables by hand.
-2. **Check it is empty.** In the SQL Editor run [1_check_empty.sql](../supabase/production/1_check_empty.sql). All rows must be `true`.
+1. **Create** an empty project with the settings above. Don't add tables by hand. *(Done: `writespace`, resumed 2027-01-01.)*
+2. **Check it is empty.** In the SQL Editor run [1_check_empty.sql](../supabase/production/1_check_empty.sql). All rows must be `true`. *(Checked 2027-01-01: empty, Postgres 17.11.)*
 3. **Apply the migrations** from a clean checkout of the reviewed `ws-004-safe-product-stock` branch (pull request 11), or of `main` for later changes. The second-to-last command only lists what would run: expect exactly `0001` to `0036`.
 
    ```bash
@@ -128,6 +128,8 @@ Sixteen links between tables have no index. That's harmless at launch size; add 
 
 ## Region
 
+**In use: Sydney**, because Harsha chose to resume the existing project (2027-01-01). Singapore is faster from Sri Lanka: measured together that day, 55 ms against 140 ms for Sydney. Moving later means a new project and copying the data, which is easiest while the database is empty.
+
 The earlier suggestion of US East only matched where the functions run now. It is the wrong choice for customers in Sri Lanka.
 
 Median connection time from this Mac (UTC+5:30), eight tries each, one connection, 2027-01-01:
@@ -141,7 +143,7 @@ Median connection time from this Mac (UTC+5:30), eight tries each, one connectio
 
 - Visitors from here already enter Vercel through Singapore, then cross to Virginia for every page.
 - Each page makes several database calls, so functions and database must sit together. Moving only one of them makes pages slower.
-- `vercel.json` sets the functions to `sin1`. It takes effect on the live site when the branch is merged.
+- `vercel.json` sets the functions to `syd1`, next to the database. It takes effect on the live site when the branch is merged.
 - Repeat the test on a Sri Lankan mobile connection before creating the project, as routes differ between providers.
 
 ## Vercel variables

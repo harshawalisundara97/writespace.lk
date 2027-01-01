@@ -9,7 +9,7 @@ Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUC
 | | Item | Who |
 |---|---|---|
 | ☑ | The 36 migrations, including 0035 (access) and 0036 (orders). Without them a new project refuses every query and every order | Approved by Harsha 2027-01-01 |
-| ☑ | Singapore (`ap-southeast-1`). It can't be changed later | Approved by Harsha 2027-01-01 |
+| ☑ | Region: Sydney (`ap-southeast-2`), the existing `writespace` project. It can't be changed later | Chosen by Harsha 2027-01-01, in place of Singapore |
 | ☑ | Start on Supabase Free, then Pro before any real customer data. Free pauses when idle and has no backups | Approved by Harsha 2027-01-01 |
 
 ## 2. Required before production deployment
@@ -22,7 +22,7 @@ Reviewed 2027-01-01. Database steps are in [PRODUCTION_DATABASE_SETUP.md](PRODUC
 | ☐ | Database applied and all 14 verification rows `true` | You, with the guide |
 | ☐ | Set the four "before deploying" variables, for Production only | You |
 | ☑ | **No demo mode in production.** With a Supabase variable missing, the site shows a maintenance page and the admin stays shut. The live address still has the old behaviour (open `/admin`, sample data only) until this is deployed | Done, not deployed |
-| ☑ | Functions set to Singapore (`sin1`) in `vercel.json` | Done, not deployed |
+| ☑ | Functions set to Sydney (`syd1`) in `vercel.json`, next to the database | Done, not deployed |
 | ☐ | **Password reset page.** The reset email leads to the sign-in page, where there is nowhere to enter a new password. An admin who forgets theirs is locked out | Code |
 | ☑ | Adding staff requires a verified email | Done, not deployed |
 
