@@ -3,27 +3,25 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkPerm } from "@/lib/auth/guards";
-import { notifyBackInStock } from "@/lib/stock-alerts/notify";
+import { adjustStock } from "@/lib/admin/stock";
 
-export async function adjustInventory(variantId: string, newOnHand: number, reason: string): Promise<{ ok: boolean; error?: string }> {
+/** Add or remove units (`change` may be negative) with a reason. */
+export async function adjustInventory(variantId: string, change: number, reason: string): Promise<{ ok: boolean; onHand?: number; error?: string }> {
   const perm = await checkPerm("inventory:write");
   if (!perm.ok) return perm;
   const ctx = perm.ctx;
-  if (newOnHand < 0) return { ok: false, error: "Stock can't be negative" };
+  if (!Number.isInteger(change) || change === 0) return { ok: false, error: "Enter a whole number that changes the stock" };
+  const why = reason.trim().slice(0, 200);
+  if (!why) return { ok: false, error: "Enter a reason for the change" };
   const db = createAdminClient();
-  const { data: inv, error: readErr } = await db.from("inventory").select("on_hand").eq("variant_id", variantId).maybeSingle();
-  if (readErr) return { ok: false, error: readErr.message };
-  const prev = inv?.on_hand ?? 0;
-  const change = newOnHand - prev;
-  const { error } = await db.from("inventory").update({ on_hand: newOnHand }).eq("variant_id", variantId);
-  if (error) return { ok: false, error: error.message };
-  if (change !== 0) {
-    await db.from("inventory_ledger").insert({ variant_id: variantId, change, reason: "manual_adjust", note: reason || null, actor: ctx.userId });
-  }
-  await db.from("audit_logs").insert({ actor: ctx.userId, action: "inventory.adjust", entity: "inventory", entity_id: variantId, before: { on_hand: prev }, after: { on_hand: newOnHand, reason } });
-  // Stock added back: email anyone waiting on this variant (never fails the adjust).
-  if (change > 0) await notifyBackInStock(db, [variantId], ctx.userId);
+  const res = await adjustStock(db, [{ variant_id: variantId, change }], ctx.userId, why);
+  if (!res.ok) return { ok: false, error: res.error };
+  const done = res.changes[0];
+  await db.from("audit_logs").insert({
+    actor: ctx.userId, action: "inventory.adjust", entity: "inventory", entity_id: variantId,
+    before: { on_hand: done?.before }, after: { on_hand: done?.after, reason: why },
+  });
   revalidatePath("/admin/inventory");
   revalidatePath("/admin");
-  return { ok: true };
+  return { ok: true, onHand: done?.after };
 }

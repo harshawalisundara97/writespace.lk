@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   confirm: vi.fn(async (_d: unknown) => {}),
   staff: vi.fn(async () => {}),
 }));
+vi.mock("@/lib/security/rate-limit", () => ({ TOO_MANY: "Too many", withinLimit: async () => true }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/guards", () => ({ checkPerm: h.perm }));
@@ -40,7 +41,8 @@ const db = (q: Record<string, unknown>, extra: Responder = () => ({ data: null }
   if (c.table === "quotes" && c.op === "select") return { data: q };
   if (c.table === "quote_items") return { data: items };
   if (c.table === "orders" && c.op === "insert") return { data: { id: "o1", order_number: "WS-1", total_minor: (c.payload as { total_minor: number }).total_minor } };
-  return extra(c);
+  const r = extra(c);
+  return c.table === "quotes" && c.op === "update" && (c.payload as { status?: string }).status === "converted" && r.data == null ? { data: { id: "q1" } } : r;
 };
 const find = (t: string, op: FakeCall["op"]) => calls.find((c) => c.table === t && c.op === op)?.payload as Record<string, unknown>;
 
@@ -74,7 +76,9 @@ describe("convertQuoteToOrder", () => {
     });
     expect((calls.find((c) => c.table === "order_items")!.payload as { unit_price_minor: number }[]).map((i) => i.unit_price_minor)).toEqual([90_00, 500_00]);
     expect(find("payments", "insert")).toMatchObject({ provider: "invoice", status: "requires_payment" });
-    expect(find("quotes", "update")).toMatchObject({ status: "converted", order_id: "o1" });
+    const upd = calls.filter((c) => c.table === "quotes" && c.op === "update");
+    expect(upd[0].filters).toContainEqual(["status", "accepted"]);
+    expect(upd[1].payload).toMatchObject({ order_id: "o1" });
     expect(h.confirm).toHaveBeenCalled();
   });
   it("refuses non-accepted quotes and short stock without creating anything", async () => {
@@ -85,6 +89,23 @@ describe("convertQuoteToOrder", () => {
     expect(await convertQuoteToOrder("q1")).toEqual({ ok: false, error: "Not enough stock for this quote — adjust inventory first" });
     expect(calls.some((c) => c.table === "orders")).toBe(false);
   });
+  const last = () => calls.filter((c) => c.table === "quotes" && c.op === "update").at(-1)!.payload;
+  it("a second click or person can't convert it again", async () => {
+    const base = db(quote());
+    h.responder = (c) => (c.table === "quotes" && c.op === "update" ? { data: null } : base(c));
+    expect(await convertQuoteToOrder("q1")).toMatchObject({ ok: false, error: expect.stringContaining("someone else") });
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+  for (const table of ["order_items", "payments"]) {
+    it(`undoes everything and reports failure if ${table} can't be saved`, async () => {
+      h.responder = db(quote(), (c) => (c.table === table && c.op === "insert" ? { error: { message: "x" } } : { data: null }));
+      expect(await convertQuoteToOrder("q1")).toEqual({ ok: false, error: "Could not create the order" });
+      expect(calls.some((c) => c.table === "orders" && c.op === "delete")).toBe(true);
+      expect(h.rpc.mock.calls.map((c) => c[0])).toContain("restock");
+      expect(last()).toEqual({ status: "accepted" });
+      expect(h.confirm).not.toHaveBeenCalled();
+    });
+  }
   it("puts stock back if the order insert fails", async () => {
     h.responder = db(quote(), (c) => (c.table === "orders" ? { error: { message: "x" } } : { data: null }));
     const base = h.responder;

@@ -101,15 +101,28 @@ export async function getCartCount(): Promise<number> {
   return lines.reduce((n, l) => n + l.quantity, 0);
 }
 
+const NOT_FOR_SALE = "This product is not available right now";
+
+// Free stock, or null if shoppers can't buy it (draft product or switched-off option).
+// The server key sees drafts too, so this has to be checked here; place_cod_order checks again.
+async function stockForSale(db: ReturnType<typeof createAdminClient>, variantId: string): Promise<number | null> {
+  const { data } = await db
+    .from("product_variants").select("is_active,product:products(status),inventory(on_hand,reserved)").eq("id", variantId).maybeSingle();
+  const v = data as unknown as {
+    is_active: boolean; product: { status: string } | null; inventory: { on_hand: number; reserved: number } | null;
+  } | null;
+  if (!v?.is_active || v.product?.status !== "published") return null;
+  return (v.inventory?.on_hand ?? 0) - (v.inventory?.reserved ?? 0);
+}
+
 export async function addToCart(variantId: string, quantity = 1) {
   if (quantity <= 0) return { ok: false, error: "Invalid quantity" };
   if (!hasSupabase()) return { ok: false, error: "Demo mode — connect Supabase to enable the cart" };
   const db = createAdminClient();
+  const available = await stockForSale(db, variantId);
+  if (available === null) return { ok: false, error: NOT_FOR_SALE };
   const cartId = await resolveCartId(true);
   if (!cartId) return { ok: false, error: "Could not create cart" };
-
-  const { data: inv } = await db.from("inventory").select("on_hand,reserved").eq("variant_id", variantId).maybeSingle();
-  const available = (inv?.on_hand ?? 0) - (inv?.reserved ?? 0);
 
   const { data: existing } = await db
     .from("cart_items").select("id,quantity").eq("cart_id", cartId).eq("variant_id", variantId).maybeSingle();
@@ -127,7 +140,7 @@ export async function addToCart(variantId: string, quantity = 1) {
 
 // Add several variants at once (bundles / school packs). Quantities for the
 // same variant are merged; each is clamped to available stock. Returns how many
-// distinct lines were added and how many were skipped for lack of stock.
+// distinct lines were added and how many were skipped (not for sale, or too little stock).
 export async function addManyToCart(items: { variantId: string; quantity: number }[]) {
   if (!hasSupabase()) return { ok: false, error: "Demo mode — connect Supabase to enable the cart" };
   const merged = new Map<string, number>();
@@ -141,20 +154,20 @@ export async function addManyToCart(items: { variantId: string; quantity: number
   const cartId = await resolveCartId(true);
   if (!cartId) return { ok: false, error: "Could not create cart" };
 
-  let added = 0, skipped = 0;
+  let added = 0, skipped = 0, short = false;
   for (const [variantId, quantity] of merged) {
-    const { data: inv } = await db.from("inventory").select("on_hand,reserved").eq("variant_id", variantId).maybeSingle();
-    const available = (inv?.on_hand ?? 0) - (inv?.reserved ?? 0);
+    const available = await stockForSale(db, variantId);
+    if (available === null) { skipped++; continue; }
     const { data: existing } = await db
       .from("cart_items").select("id,quantity").eq("cart_id", cartId).eq("variant_id", variantId).maybeSingle();
     const nextQty = (existing?.quantity ?? 0) + quantity;
-    if (nextQty > available) { skipped++; continue; }
+    if (nextQty > available) { skipped++; short = true; continue; }
     if (existing) await db.from("cart_items").update({ quantity: nextQty }).eq("id", existing.id);
     else await db.from("cart_items").insert({ cart_id: cartId, variant_id: variantId, quantity });
     added++;
   }
   revalidatePath("/", "layout");
-  if (added === 0) return { ok: false, error: "Not enough stock", count: await getCartCount() };
+  if (added === 0) return { ok: false, error: short ? "Not enough stock" : NOT_FOR_SALE, count: await getCartCount() };
   return { ok: true, added, skipped, count: await getCartCount() };
 }
 

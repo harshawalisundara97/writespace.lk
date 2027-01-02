@@ -30,10 +30,11 @@ export function OrderControls({
 
   const transitions = nextStatuses(status, paymentMethod).filter((s) => s !== "refunded" && s !== "partially_refunded");
 
-  function run(fn: () => Promise<{ ok: boolean; error?: string }>, okMsg: string) {
+  function run(fn: () => Promise<{ ok: boolean; error?: string; warning?: string }>, okMsg: string) {
     start(async () => {
       const res = await fn();
-      if (res.ok) toast(okMsg);
+      if (res.ok && res.warning) toast(res.warning, "error");
+      else if (res.ok) toast(okMsg);
       else toast(res.error ?? "Failed", "error");
     });
   }

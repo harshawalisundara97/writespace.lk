@@ -5,10 +5,11 @@ const h = vi.hoisted(() => ({
   responder: null as unknown as Responder,
   calls: [] as FakeCall[],
   perm: vi.fn(async (_p: string): Promise<{ ok: true; ctx: unknown } | { ok: false; error: string }> => ({ ok: true, ctx: { userId: "admin-1", role: "admin", permissions: [] } })),
-  shipped: vi.fn(async () => {}),
+  shipped: vi.fn(async () => true),
   refunded: vi.fn(async () => {}),
   gatewayRefund: vi.fn(async (_i: unknown) => ({ providerRefundId: "re_1", status: "succeeded" })),
   providerName: null as string | null,
+  rpc: vi.fn(async (_fn: string, _args: { items: unknown[] }) => ({ data: null, error: null })),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -18,7 +19,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => {
     const { db, calls } = createFakeDb((c) => h.responder(c));
     h.calls = calls;
-    return { ...db, rpc: vi.fn(async () => ({ data: null, error: null })) };
+    return { ...db, rpc: h.rpc };
   },
 }));
 vi.mock("@/lib/email/order", () => ({ sendOrderShipped: h.shipped, sendOrderRefunded: h.refunded }));
@@ -51,7 +52,7 @@ describe("permission enforcement", () => {
     h.perm.mockResolvedValueOnce({ ok: false, error: "no perm" });
     expect(await deleteBundle("b1")).toEqual({ ok: false, error: "no perm" });
     h.perm.mockResolvedValueOnce({ ok: false, error: "no perm" });
-    expect(await importProductsCsv("slug,sku\na,b")).toEqual({ ok: false, error: "no perm", created: 0, updated: 0 });
+    expect(await importProductsCsv("slug,sku\na,b")).toMatchObject({ ok: false, error: "no perm", created: 0, updated: 0 });
     expect(h.calls).toHaveLength(0);
   });
 
@@ -71,11 +72,12 @@ describe("importProductsCsv", () => {
     expect(await importProductsCsv("slug,sku,name")).toMatchObject({ ok: false, error: "No rows found" });
   });
 
-  it("creates new products, updates existing ones, upserts variants + inventory", async () => {
+  it("creates new products, updates existing ones, and lists bad rows", async () => {
     h.responder = (c) => {
       if (c.table === "products" && c.op === "select")
-        return { data: c.filters[0][1] === "old-pen" ? { id: "p-old" } : null };
+        return { data: [{ id: "p-old", slug: "old-pen" }] };
       if (c.table === "products" && c.op === "insert") return { data: { id: "p-new" } };
+      if (c.table === "product_variants" && c.op === "select") return { data: [] };
       if (c.table === "product_variants") return { data: { id: "v-" + (c.payload as { sku: string }).sku } };
       return { data: null };
     };
@@ -88,24 +90,24 @@ describe("importProductsCsv", () => {
     ].join("\n");
 
     const r = await importProductsCsv(csv);
-    expect(r).toEqual({ ok: true, created: 1, updated: 1 });
+    expect(r).toMatchObject({ ok: true, created: 3, updated: 0 });
+    expect(r.issues.map((i) => [i.row, i.field])).toEqual([[3, "name"], [4, "age_group"], [4, "status"], [5, "slug"]]);
 
     const inserted = of("products", "insert")[0].payload as Record<string, unknown>;
     expect(inserted).toMatchObject({ name: "Book, Ruled", slug: "new-book", age_group: "kids", status: "published" });
-    const updated = of("products", "update")[0].payload as Record<string, unknown>;
-    expect(updated).toMatchObject({ slug: "old-pen", age_group: "all", status: "draft" });
+    expect(of("products", "insert")).toHaveLength(1);
+    expect(of("products", "update")[0].payload).toEqual({ name: "Pen" });
 
-    const variants = of("product_variants", "upsert").map((c) => c.payload as Record<string, unknown>);
+    const variants = of("product_variants", "insert").map((c) => c.payload as Record<string, unknown>);
     expect(variants.map((v) => v.sku)).toEqual(["NB-1", "NB-2", "OP-1"]);
     expect(variants[0]).toMatchObject({ product_id: "p-new", price_minor: 25050, compare_at_minor: 30000, name: "A5" });
-    expect(variants[1].compare_at_minor).toBeNull();
-    expect(variants[2]).toMatchObject({ product_id: "p-old", name: null });
+    expect(variants[1]).not.toHaveProperty("compare_at_minor");
+    expect(variants[2]).toMatchObject({ product_id: "p-old", price_minor: 9900 });
 
-    const inv = of("inventory", "upsert").map((c) => c.payload);
-    expect(inv).toEqual([
-      { variant_id: "v-NB-1", on_hand: 10 },
-      { variant_id: "v-NB-2", on_hand: 5 },
-      { variant_id: "v-OP-1", on_hand: 0 },
+    expect(h.rpc.mock.calls.map((c) => c[1].items)).toEqual([
+      [{ variant_id: "v-NB-1", set_to: 10 }],
+      [{ variant_id: "v-NB-2", set_to: 5 }],
+      [{ variant_id: "v-OP-1", set_to: 0 }],
     ]);
     expect(of("audit_logs", "insert")[0].payload).toMatchObject({ action: "products.import", actor: "admin-1" });
   });
@@ -115,7 +117,7 @@ describe("transitionOrder", () => {
   const order = (status: string) => (c: FakeCall) =>
     c.table === "orders" && c.op === "select"
       ? { data: { status, order_number: "WS-1", email: "a@example.test", total_minor: 1000, currency: "LKR", tracking_number: "TR1" } }
-      : { data: null };
+      : c.table === "orders" && c.op === "update" ? { data: { id: "o1" } } : { data: null };
 
   it("returns not found for a missing order", async () => {
     expect(await transitionOrder("o1", "paid")).toEqual({ ok: false, error: "Order not found" });

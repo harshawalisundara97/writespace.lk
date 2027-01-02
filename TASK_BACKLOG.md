@@ -88,10 +88,10 @@ Do not mark a task `IN PROGRESS` merely because it has been discussed.
 
 ## 3. Project Queue
 
-**Total task IDs created:** 6  
-**Pending tasks:** 5  
-**Current active task:** None  
-**Next task:** WS-003 — Truthful shop: photos, claims and policies (PLANNED; next in line, because WS-002 still waits for client-supplied calculator data. Its owner decisions are all answered. Not to start until Harsha approves the start)
+**Total task IDs created:** 7  
+**Pending tasks:** 4  
+**Current active task:** WS-004 (REVIEW, PR #11, open for the remaining production-readiness work)  
+**Next task:** WS-005 — Launch set-up safety and cash-only setting (PLANNED; WS-002 still waits for client-supplied calculator data. Not to start until WS-004 is closed and Harsha approves the start)
 
 > Add new tasks below in sequential order: `WS-001`, `WS-002`, `WS-003`, etc. Never reuse an ID, including for cancelled tasks.
 
@@ -158,102 +158,9 @@ Expand the catalogue to include calculators — scientific, standard, and other 
 - **Verification:** —
 - **Follow-up tasks:** —
 
-### WS-003 — Truthful shop: photos, claims and policies
-
-- **Status:** PLANNED
-- **Priority:** Critical
-- **Created:** 2026-12-22
-- **Target:** Before opening with cash on delivery (step 1 of 4).
-- **Dependencies:** None. All owner decisions are answered (2026-12-22).
-- **Related areas:** `src/lib/catalog/demo-image.ts` and its users (`product-card`, `product-gallery`, `recently-viewed`, `frequently-bought`, `home/home-ad`, `src/lib/play/stage.ts`); `src/components/store/home/` (`stats-band`, `testimonials`, `newsletter`); `src/components/store/pdp-buy.tsx`; `src/components/store/bundle-card.tsx`; `src/app/bundles/[slug]/page.tsx`; `src/lib/catalog/bundles.ts`; `src/app/returns`, `src/app/faq`, `src/app/shipping`, `src/app/about`, `src/app/terms`; `src/lib/checkout/delivery.ts`; `src/lib/demo/`; `src/components/checkout/checkout-client.tsx`.
-- **Source:** Audit, `docs/audits/world-class-stationery-ecommerce/10_FINAL_IMPLEMENTATION_DECISION.md` (blockers B01, B10; findings T04, T12, N16). Added at Harsha's request (2026-12-22).
-
-#### Objective
-Everything a shopper sees must be true: the photo, the price, the policy and the offer.
-
-#### Current situation
-- Products without a photo show a random picture from an outside site, even in live mode.
-- The home page shows four figures and three named customer reviews with no evidence behind them.
-- The newsletter box promises "10% off your first order" and "Check your inbox for the code". Nothing is saved or sent.
-- The product page says "7-day returns"; the returns page and FAQ say 14 days.
-- The FAQ says credit and debit cards are accepted. The shop will open with cash on delivery only.
-- The delivery page and FAQ say charges depend on location, and the delivery page adds weight. The real charge is one flat fee.
-- Delivery times disagree. The delivery page says 1–2 working days for Colombo, 2–4 for major towns and 3–6 for remote areas. Checkout says 2–4 working days for everyone. The product page shows a date 2–4 calendar days ahead, counting Sundays and holidays.
-- The returns page says refunds go back to the original payment method and mentions a card provider. It does not explain refunds for cash orders.
-- The public preview site also shows 10 sample product reviews. Some use the same names as the home page reviews (Nimali P., Rajiv S., Fathima N.).
-- Packs show a lower pack price, but the cart charges the full price of each item.
-- The card payment form shows a test card number.
-
-#### Proposed solution
-Replace the random photos with a neutral "photo coming soon" tile. Remove or correct each unsupported statement. Show packs at the total of their items until pack pricing is built as a separate task.
-
-#### Scope
-**Included**
-- Neutral photo tile wherever `demoImage` is used, including `/play` and the home page advert.
-- Remove from the home page, as decided by Harsha:
-  - "12000+ Happy customers"
-  - "500+ Products in store", until the catalogue count is verified
-  - "48h Island-wide delivery", because delivery takes 2–4 working days for some towns
-  - "4.8★ Average rating"
-  - all three named customer reviews, with their "Loved by writers & makers" heading
-- Put nothing invented in their place: no statistics, placeholder reviews or testimonials.
-- Hide the newsletter box. The code stays, for AUD-13.
-- One return period on every page: **14 days**.
-- Correct payment, refund and delivery wording for a cash-only opening, including the terms page.
-- Returns page: cash orders are refunded by bank transfer within 5–7 working days.
-- One set of delivery times everywhere, taken from the delivery page: 1–2 working days for Colombo and suburbs, 2–4 for other major towns, 3–6 for remote areas. The product page shows these ranges, not a date.
-- Public preview site (demo mode only): no sample reviews shown to shoppers, no sample phone, WhatsApp number or address, and a clear label "Preview — sample products and prices".
-- Pack cards and pack pages show the item total and no saving.
-- Remove the test card hint.
-
-**Excluded**
-- Charging the pack price (separate later task).
-- Saving newsletter sign-ups (AUD-13).
-- Real product photos and the real demo catalogue (RCAT-02 to RCAT-04).
-- Any redesign of the home page.
-- Showing genuine customer reviews on the home page. This can be a later task, once real customers provide them and give permission to publish.
-- The product review feature itself, which stays as it is for real customers.
-
-#### Implementation steps
-1. Replace the random photo helper with the neutral tile and check every place that uses it.
-2. Remove or correct the home page claims and hide the newsletter box.
-3. Correct the returns, FAQ, delivery, checkout, product, about and terms wording.
-4. Show the item total for packs, in the shop and in `/play`.
-5. Add the preview label and remove the sample reviews and contact details in demo mode.
-6. Add tests for the pack display, the photo fallback and the preview label, then check each page in demo and database mode.
-
-#### Acceptance criteria
-- [ ] No page loads a picture from the random photo site.
-- [ ] The four home page figures and three named reviews are gone, and nothing invented replaces them.
-- [ ] No other unsupported figure, review or offer remains. Sample prices and offers may appear only on the labelled preview site.
-- [ ] Delivery times are the same on the product, checkout, delivery, FAQ and about pages.
-- [ ] The product, returns and FAQ pages all say 14 days.
-- [ ] No page promises card payment while the shop is cash only.
-- [ ] The returns page explains bank-transfer refunds for cash orders, within 5–7 working days.
-- [ ] The preview label, and no sample reviews or contact details, appear in demo mode. With a real database the label is absent and real contact details and reviews show as normal.
-- [ ] The pack price shown equals the cart total for the same items.
-- [ ] Demo mode still renders, and pages work at 375 px.
-- [ ] Relevant tests and validation pass.
-
-#### Risks / notes
-- **Decided by Harsha (2026-12-22):** the return period is 14 days. The separate 7-day limit for reporting damaged, faulty or wrong items is a different rule and stays as it is.
-- **Decided by Harsha (2026-12-22):** there is no evidence for the home page figures or the three named reviews, so all are removed. "500+ Products in store" may return only when the catalogue count is verified. Genuine reviews may be added later, with the customer's permission.
-- **Decided by Harsha (2026-12-22), cash refunds:** by bank transfer within 5–7 working days.
-- **Decided by Harsha (2026-12-22), delivery facts:** the delivery page is correct, including dispatch from Colombo, same-day processing before 2:00 PM on working days, and tracking on every parcel. Every other page follows it.
-- **Decided by Harsha (2026-12-22), public preview site:** no sample reviews or sample contact details for shoppers, and a clear "Preview" label.
-- A bank-transfer refund needs the customer's bank details. Staff ask for them by phone or email when needed; the site must not collect or store them.
-- Staff review screens use the same sample reviews in demo mode. Keep those screens working.
-- The home page will have fewer sections until real reviews exist.
-
-#### Completion record
-- **Completed:** —
-- **PR / commit:** —
-- **Verification:** —
-- **Follow-up tasks:** —
-
 ### WS-004 — Safe product, price and stock saving
 
-- **Status:** PLANNED
+- **Status:** REVIEW — built on branch `ws-004-safe-product-stock` (2027-01-01), PR #11 open. Left: Harsha's review.
 - **Priority:** Critical
 - **Created:** 2026-12-22
 - **Target:** Before opening with cash on delivery (step 2 of 4).
@@ -299,14 +206,14 @@ Treat stock as a change (plus or minus), applied in one database step that also 
 6. Check on local Supabase: edit a product while an order is placed.
 
 #### Acceptance criteria
-- [ ] An order placed while a product is being edited is still reflected in the stock after saving.
-- [ ] Every stock change has a history entry with the staff member and reason.
-- [ ] Saving a product without touching the search text keeps it.
-- [ ] A blank price is refused; Rs 0 is saved only after confirmation.
-- [ ] A CSV with blank, "1,200", negative and text cells changes only the valid values and lists the rest.
-- [ ] Stock cannot be set below the held amount.
-- [ ] Back-in-stock emails still go out when stock returns.
-- [ ] The schema matches in the migration and `setup.sql`; relevant tests and validation pass.
+- [x] An order placed while a product is being edited is still reflected in the stock after saving.
+- [x] Every stock change has a history entry with the staff member and reason.
+- [x] Saving a product without touching the search text keeps it.
+- [x] A blank price is refused; Rs 0 is saved only after confirmation.
+- [x] A CSV with blank, "1,200", negative and text cells changes only the valid values and lists the rest.
+- [x] Stock cannot be set below the held amount.
+- [x] Back-in-stock emails still go out when stock returns.
+- [x] The schema matches in the migration and `setup.sql`; relevant tests and validation pass.
 
 #### Risks / notes
 - **Do not use CSV import on the live catalogue until this is done.**
@@ -319,6 +226,13 @@ Treat stock as a change (plus or minus), applied in one database step that also 
 - **Verification:** —
 - **Follow-up tasks:** —
 
+#### Verification (2027-01-01)
+- Migration `0034_adjust_stock.sql` and `setup.sql` were loaded into two throwaway Postgres 15 databases: a sale during editing is kept, each change is recorded with staff and reason, stock can't go below held units, visitors can't call the function, and 40 simultaneous changes add up.
+- Browser (stand-in for the database API): product form, inventory page and CSV import.
+- Local Supabase (step 6): a product page opened before an order and saved after it kept the sale, with both changes in the history.
+- Not run: real back-in-stock emails (tested with a fake sender).
+- CSV rules: blank cell = no change; a stock number sets the exact count; a SKU can't be moved to another product; the first row of a product sets its details.
+
 ### WS-005 — Launch set-up safety and cash-only setting
 
 - **Status:** PLANNED
@@ -328,6 +242,8 @@ Treat stock as a change (plus or minus), applied in one database step that also 
 - **Dependencies:** None for the code. Opening also needs the set-up list below, which is Harsha's.
 - **Related areas:** `src/lib/env.ts` and the 13 places that read `NEXT_PUBLIC_SITE_URL`; `supabase/setup.sql`, `supabase/seed.sql`, one new migration; `store_settings`; `src/components/admin/settings-form.tsx`; `src/lib/admin/settings-actions.ts`; `src/lib/validation/admin.ts`; `src/lib/checkout/actions.ts`; `src/lib/checkout/delivery.ts`; `src/components/checkout/checkout-client.tsx`; `src/app/checkout/page.tsx`; `src/components/i18n/i18n-provider.tsx`; `.env.example`; `README.md`.
 - **Source:** Audit document 10 (blocker B08; findings T10, N11, N14, N15). Harsha chose to open with cash on delivery first (2026-12-22).
+
+> **Already built (2027-01-01, on the WS-004 branch):** online payment is hidden, and refused by the server before stock is held, until a provider and its keys are set; production without the Supabase keys shows a maintenance page. There is no admin on/off switch. Compare the steps below with the code before starting.
 
 #### Objective
 The live shop starts correctly set up, takes cash on delivery only, and can switch on online payment later without a code change.
@@ -409,6 +325,8 @@ The shop must not open until every **launch blocker** is ticked.
 - **Dependencies:** WS-005 (both change checkout and settings).
 - **Related areas:** `src/lib/checkout/actions.ts`; `src/lib/checkout/cod.ts`; `src/lib/validation/checkout.ts`; `src/lib/orders/tracking.ts` (`normalizePhone`, reuse); `src/lib/admin/order-actions.ts`; `src/lib/admin/queries.ts`; `src/components/admin/order-controls.tsx`; `src/components/admin/orders-table.tsx`; `orders` table and one new migration.
 - **Source:** Audit document 10 (blocker B12; finding N17; recommendation R21). Added at Harsha's request (2026-12-22).
+
+> **Already built (2027-01-01, on the WS-004 branch, migration `0036`):** Sri Lankan phone check (mobile and landline), request limits, at most 5 cash orders a day per phone and per email, stock returned once on cancel. **Still to build:** the "Confirmed" mark, no packing until confirmed, call and WhatsApp buttons, the order list filter. The limit of 5 a day differs from the 2 unconfirmed orders suggested below; Harsha to decide.
 
 #### Objective
 A cash order is packed only after the customer has confirmed it, and fake orders cannot empty the shop.
@@ -531,6 +449,118 @@ Copy this template for every new task. Replace all placeholders with specific in
 ## 5. Completed Tasks
 
 _Move completed tasks here. Preserve their task IDs and completion records._
+
+### WS-007 — Password reset for customers and admins
+
+- **Status:** DONE (approved by Harsha 2027-01-01; on branch `ws-004-safe-product-stock`, PR #11, not merged or deployed)
+- **Priority:** High
+- **Created:** 2027-01-01
+- **Target:** Before launch.
+- **Dependencies:** None for the code. On the hosted project, links work only after the set-up below.
+- **Related areas:** `src/app/forgot-password`, `src/app/reset-password`; `src/components/auth/reset-password-form.tsx`; `src/lib/auth/reset-actions.ts`, `password-reset.ts`; `supabase/templates/recovery.html`
+- **Source:** Audit BUG-04, the reset half of AUD-09. Built at Harsha's request (2027-01-01).
+
+#### Objective
+A customer or admin who forgets their password can set a new one by email.
+
+#### Completion record
+- **Completed:** 2027-01-01
+- **PR / commit:** PR #11 (open), work commit `c6b5306`
+- **Verification:** 582 app tests (13 new), 176 database tests, type check, lint on changed files and production build pass. 21 browser checks on local Supabase: customer and admin resets, sign-in with the new password, old password refused, other devices signed out, and expired, used, replaced and made-up links. Not tested: the hosted project, a deployed site, real email.
+- **Follow-up tasks:** On the hosted project, add the reset email template and custom SMTP (step 5 of [docs/PRODUCTION_DATABASE_SETUP.md](docs/PRODUCTION_DATABASE_SETUP.md)), then do one real reset after deploying. The safe `next` redirect, the other half of AUD-09, is still open.
+
+### WS-003 — Truthful shop: photos, claims and policies
+
+- **Status:** DONE (merged to `main` by Harsha in PR #8, `adeb13d`, 2026-12-23; this version was kept over a duplicate on 2026-12-25)
+- **Priority:** Critical
+- **Created:** 2026-12-22
+- **Target:** Before opening with cash on delivery (step 1 of 4).
+- **Dependencies:** None. All owner decisions are answered (2026-12-22).
+- **Related areas:** `src/lib/catalog/demo-image.ts` and its users (`product-card`, `product-gallery`, `recently-viewed`, `frequently-bought`, `home/home-ad`, `src/lib/play/stage.ts`); `src/components/store/home/` (`stats-band`, `testimonials`, `newsletter`); `src/components/store/pdp-buy.tsx`; `src/components/store/bundle-card.tsx`; `src/app/bundles/[slug]/page.tsx`; `src/lib/catalog/bundles.ts`; `src/app/returns`, `src/app/faq`, `src/app/shipping`, `src/app/about`, `src/app/terms`; `src/lib/checkout/delivery.ts`; `src/lib/demo/`; `src/components/checkout/checkout-client.tsx`.
+- **Source:** Audit, `docs/audits/world-class-stationery-ecommerce/10_FINAL_IMPLEMENTATION_DECISION.md` (blockers B01, B10; findings T04, T12, N16). Added at Harsha's request (2026-12-22).
+
+#### Objective
+Everything a shopper sees must be true: the photo, the price, the policy and the offer.
+
+#### Current situation
+- Products without a photo show a random picture from an outside site, even in live mode.
+- The home page shows four figures and three named customer reviews with no evidence behind them.
+- The newsletter box promises "10% off your first order" and "Check your inbox for the code". Nothing is saved or sent.
+- The product page says "7-day returns"; the returns page and FAQ say 14 days.
+- The FAQ says credit and debit cards are accepted. The shop will open with cash on delivery only.
+- The delivery page and FAQ say charges depend on location, and the delivery page adds weight. The real charge is one flat fee.
+- Delivery times disagree. The delivery page says 1–2 working days for Colombo, 2–4 for major towns and 3–6 for remote areas. Checkout says 2–4 working days for everyone. The product page shows a date 2–4 calendar days ahead, counting Sundays and holidays.
+- The returns page says refunds go back to the original payment method and mentions a card provider. It does not explain refunds for cash orders.
+- The public preview site also shows 10 sample product reviews. Some use the same names as the home page reviews (Nimali P., Rajiv S., Fathima N.).
+- Packs show a lower pack price, but the cart charges the full price of each item.
+- The card payment form shows a test card number.
+
+#### Proposed solution
+Replace the random photos with a neutral "photo coming soon" tile. Remove or correct each unsupported statement. Show packs at the total of their items until pack pricing is built as a separate task.
+
+#### Scope
+**Included**
+- Neutral photo tile wherever `demoImage` is used, including `/play` and the home page advert.
+- Remove from the home page, as decided by Harsha:
+  - "12000+ Happy customers"
+  - "500+ Products in store", until the catalogue count is verified
+  - "48h Island-wide delivery", because delivery takes 2–4 working days for some towns
+  - "4.8★ Average rating"
+  - all three named customer reviews, with their "Loved by writers & makers" heading
+- Put nothing invented in their place: no statistics, placeholder reviews or testimonials.
+- Hide the newsletter box. The code stays, for AUD-13.
+- One return period on every page: **14 days**.
+- Correct payment, refund and delivery wording for a cash-only opening, including the terms page.
+- Returns page: cash orders are refunded by bank transfer within 5–7 working days.
+- One set of delivery times everywhere, taken from the delivery page: 1–2 working days for Colombo and suburbs, 2–4 for other major towns, 3–6 for remote areas. The product page shows these ranges, not a date.
+- Public preview site (demo mode only): no sample reviews shown to shoppers, no sample phone, WhatsApp number or address, and a clear label "Preview — sample products and prices".
+- Pack cards and pack pages show the item total and no saving.
+- Remove the test card hint.
+
+**Excluded**
+- Charging the pack price (separate later task).
+- Saving newsletter sign-ups (AUD-13).
+- Real product photos and the real demo catalogue (RCAT-02 to RCAT-04).
+- Any redesign of the home page.
+- Showing genuine customer reviews on the home page. This can be a later task, once real customers provide them and give permission to publish.
+- The product review feature itself, which stays as it is for real customers.
+
+#### Implementation steps
+1. Replace the random photo helper with the neutral tile and check every place that uses it.
+2. Remove or correct the home page claims and hide the newsletter box.
+3. Correct the returns, FAQ, delivery, checkout, product, about and terms wording.
+4. Show the item total for packs, in the shop and in `/play`.
+5. Add the preview label and remove the sample reviews and contact details in demo mode.
+6. Add tests for the pack display, the photo fallback and the preview label, then check each page in demo and database mode.
+
+#### Acceptance criteria
+- [ ] No page loads a picture from the random photo site.
+- [ ] The four home page figures and three named reviews are gone, and nothing invented replaces them.
+- [ ] No other unsupported figure, review or offer remains. Sample prices and offers may appear only on the labelled preview site.
+- [ ] Delivery times are the same on the product, checkout, delivery, FAQ and about pages.
+- [ ] The product, returns and FAQ pages all say 14 days.
+- [ ] No page promises card payment while the shop is cash only.
+- [ ] The returns page explains bank-transfer refunds for cash orders, within 5–7 working days.
+- [ ] The preview label, and no sample reviews or contact details, appear in demo mode. With a real database the label is absent and real contact details and reviews show as normal.
+- [ ] The pack price shown equals the cart total for the same items.
+- [ ] Demo mode still renders, and pages work at 375 px.
+- [ ] Relevant tests and validation pass.
+
+#### Risks / notes
+- **Decided by Harsha (2026-12-22):** the return period is 14 days. The separate 7-day limit for reporting damaged, faulty or wrong items is a different rule and stays as it is.
+- **Decided by Harsha (2026-12-22):** there is no evidence for the home page figures or the three named reviews, so all are removed. "500+ Products in store" may return only when the catalogue count is verified. Genuine reviews may be added later, with the customer's permission.
+- **Decided by Harsha (2026-12-22), cash refunds:** by bank transfer within 5–7 working days.
+- **Decided by Harsha (2026-12-22), delivery facts:** the delivery page is correct, including dispatch from Colombo, same-day processing before 2:00 PM on working days, and tracking on every parcel. Every other page follows it.
+- **Decided by Harsha (2026-12-22), public preview site:** no sample reviews or sample contact details for shoppers, and a clear "Preview" label.
+- A bank-transfer refund needs the customer's bank details. Staff ask for them by phone or email when needed; the site must not collect or store them.
+- Staff review screens use the same sample reviews in demo mode. Keep those screens working.
+- The home page will have fewer sections until real reviews exist.
+
+#### Completion record
+- **Completed:** 2026-12-23
+- **PR / commit:** PR #8, `adeb13d` (work commit `111336b`)
+- **Verification:** —
+- **Follow-up tasks:** —
 
 ### WS-001 — Interactive 3D drag-and-drop shopping experience
 

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabase } from "@/lib/env";
+import { TOO_MANY, withinLimit } from "@/lib/security/rate-limit";
 import { canRequestAlert } from "@/lib/stock-alerts/rules";
 
 const schema = z.object({
@@ -16,6 +17,7 @@ export async function requestStockAlert(raw: unknown): Promise<{ ok: boolean; er
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid request" };
   if (!hasSupabase()) return { ok: false, error: "Demo mode — connect Supabase to enable stock alerts" };
   const { variant_id, email } = parsed.data;
+  if (!(await withinLimit("stock_alert", email))) return { ok: false, error: TOO_MANY };
   const db = createAdminClient();
 
   const { data: inv } = await db.from("inventory").select("on_hand,reserved").eq("variant_id", variant_id).maybeSingle();

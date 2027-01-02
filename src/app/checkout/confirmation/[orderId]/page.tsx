@@ -28,6 +28,13 @@ export default async function ConfirmationPage({
     .select("product_name,quantity,line_total_minor")
     .eq("order_id", orderId);
 
+  // Only say "we've emailed you" when the email service accepted the message.
+  const { data: sentLog } = await db.from("audit_logs").select("id")
+    .eq("entity", "orders").eq("entity_id", orderId).eq("action", "order.email_sent").limit(1).maybeSingle();
+  const emailNote = sentLog
+    ? `We've emailed the details to ${order.email}.`
+    : "Please keep your order number. You can use it on the Track order page.";
+
   const { data: { user } } = await (await createClient()).auth.getUser();
   const offerAccount = canOfferGuestAccount(order, Boolean(user));
   const accountCreated = account === "created" && Boolean(user) && order.customer_id === user?.id;
@@ -45,9 +52,9 @@ export default async function ConfirmationPage({
         </h1>
         <p className="mt-2 text-ink-soft">
           {cod && placed
-            ? `Thanks! Please have ${formatMoney(order.total_minor, order.currency)} in cash ready on ${order.delivery_method === "pickup" ? "collection" : "delivery"}. We've emailed the details to ${order.email}.`
+            ? `Thanks! Please have ${formatMoney(order.total_minor, order.currency)} in cash ready on ${order.delivery_method === "pickup" ? "collection" : "delivery"}. ${emailNote}`
             : paid
-            ? `Thanks! We've emailed a receipt to ${order.email}.`
+            ? `Thanks! ${emailNote}`
             : "We're confirming your payment. This page will show the final status once it clears."}
         </p>
         <p className="mt-4 text-sm text-ink-soft">Order number</p>

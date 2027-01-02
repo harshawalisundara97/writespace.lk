@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import Link from "next/link";
 import { getAdminRefunds } from "@/lib/admin/queries";
 import { PageHeader, StatCard, Badge, EmptyState } from "@/components/admin/ui";
@@ -16,6 +17,7 @@ function statusTone(status: string): "success" | "warning" | "danger" | "neutral
 }
 
 export default async function AdminRefundsPage() {
+  await requirePerm("refunds:create");
   const refunds = await getAdminRefunds();
   const currency = refunds[0]?.currency ?? "LKR";
   const succeeded = refunds.filter((r) => r.status === "succeeded");

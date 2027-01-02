@@ -4,6 +4,7 @@ import { z } from "zod";
 import { hasSupabase } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { TOO_MANY, withinLimit } from "@/lib/security/rate-limit";
 import { canOfferGuestAccount, signUpOutcome, type GuestSignUpOutcome } from "@/lib/auth/guest-account";
 
 const input = z.object({
@@ -17,6 +18,7 @@ export async function saveGuestDetails(orderId: string, password: string): Promi
   if (!hasSupabase()) return { ok: false, state: "error", error: "Accounts aren't available in demo mode." };
   const parsed = input.safeParse({ orderId, password });
   if (!parsed.success) return { ok: false, state: "error", error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  if (!(await withinLimit("guest_account", parsed.data.orderId))) return { ok: false, state: "error", error: TOO_MANY };
 
   const supabase = await createClient();
   const { data: { user: current } } = await supabase.auth.getUser();

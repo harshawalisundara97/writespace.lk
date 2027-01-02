@@ -10,7 +10,7 @@ import { canQuoteTransition, canSendQuote, quoteTotals, validUntil, type QuoteSt
 import { sendQuotePriced } from "@/lib/email/quote";
 import { orderNumber } from "@/lib/orders/number";
 
-type Result = { ok: boolean; error?: string };
+type Result = { ok: boolean; error?: string; warning?: string };
 const EDITABLE: QuoteStatus[] = ["requested", "priced", "expired"];
 
 /** Save line prices / shipping / notes. With send=true, also issue the quote to the buyer (→ priced). */
@@ -58,18 +58,20 @@ async function price(raw: unknown, send: boolean): Promise<Result> {
     after: { status: send ? "priced" : quote.status, total_minor: totals.total_minor, ...(send ? { valid_until: until.toISOString() } : {}) },
   });
 
+  let warning: string | undefined;
   if (send) {
     const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-    await sendQuotePriced({
+    const sent = await sendQuotePriced({
       to: quote.email, contactName: quote.contact_name, quoteNumber: quote.quote_number,
       items: lines.map((l) => ({ name: l.name, sku: l.sku, qty: l.qty, unitMinor: l.quoted_unit_minor ?? l.list_unit_minor, listUnitMinor: l.list_unit_minor })),
       shippingMinor: p.shipping_minor, totalMinor: totals.total_minor, savingsMinor: totals.savings_minor,
       validUntil: until, url: `${site}/quote/view/${quote.access_token}`,
     });
+    if (!sent) warning = "Prices saved, but the email to the buyer could not be sent. Check the email setup, then re-send.";
   }
   revalidatePath("/admin/quotes");
   revalidatePath(`/admin/quotes/${quote.id}`);
-  return { ok: true };
+  return { ok: true, ...(warning ? { warning } : {}) };
 }
 
 export async function saveQuotePrices(raw: unknown): Promise<Result> { return price(raw, false); }
@@ -113,12 +115,20 @@ export async function convertQuoteToOrder(quoteId: string): Promise<Result & { o
   if (gone) return { ok: false, error: `"${gone.name}" is no longer in the catalogue — re-quote without it` };
   const stock = items.map((i) => ({ variant_id: i.variant_id!, quantity: i.qty }));
 
+  // Claim the quote first, so two people (or two clicks) can't both turn it into an order.
+  const { data: claimed } = await db.from("quotes").update({ status: "converted" }).eq("id", q.id).eq("status", q.status).select("id").maybeSingle();
+  if (!claimed) return { ok: false, error: "This quote was just changed by someone else. Reload the page." };
+  const unclaim = async (error: string): Promise<Result> => {
+    const { error: backErr } = await db.from("quotes").update({ status: q.status }).eq("id", q.id);
+    return { ok: false, error: backErr ? `${error}. The quote is stuck as "converted": please tell your developer` : error };
+  };
+
   const { error: resErr } = await db.rpc("reserve_stock", { items: stock, hold_minutes: 15 });
-  if (resErr) return { ok: false, error: "Not enough stock for this quote — adjust inventory first" };
+  if (resErr) return unclaim("Not enough stock for this quote — adjust inventory first");
   const { error: comErr } = await db.rpc("commit_stock", { items: stock });
   if (comErr) {
     await db.rpc("release_stock", { items: stock });
-    return { ok: false, error: "Could not commit stock" };
+    return unclaim("Could not commit stock");
   }
 
   const subtotal = items.reduce((s, i) => s + i.qty * (i.quoted_unit_minor ?? i.list_unit_minor), 0);
@@ -132,14 +142,20 @@ export async function convertQuoteToOrder(quoteId: string): Promise<Result & { o
   }).select("id,order_number,total_minor").single();
   if (oErr || !order) {
     await db.rpc("restock", { items: stock, who: perm.ctx.userId });
-    return { ok: false, error: "Could not create the order" };
+    return unclaim("Could not create the order");
   }
-  await db.from("order_items").insert(items.map((i) => {
+  const { error: itemsErr } = await db.from("order_items").insert(items.map((i) => {
     const unit = i.quoted_unit_minor ?? i.list_unit_minor;
     return { order_id: order.id, variant_id: i.variant_id, product_name: i.name, sku: i.sku ?? "", unit_price_minor: unit, quantity: i.qty, line_total_minor: unit * i.qty };
   }));
-  await db.from("payments").insert({ order_id: order.id, provider: "invoice", status: "requires_payment", amount_minor: order.total_minor, currency: "LKR" });
-  await db.from("quotes").update({ status: "converted", order_id: order.id, updated_at: new Date().toISOString() }).eq("id", q.id);
+  const { error: payErr } = itemsErr ? { error: itemsErr }
+    : await db.from("payments").insert({ order_id: order.id, provider: "invoice", status: "requires_payment", amount_minor: order.total_minor, currency: "LKR" });
+  if (payErr) {
+    await db.from("orders").delete().eq("id", order.id);
+    await db.rpc("restock", { items: stock, who: perm.ctx.userId });
+    return unclaim("Could not create the order");
+  }
+  await db.from("quotes").update({ order_id: order.id, updated_at: new Date().toISOString() }).eq("id", q.id);
   await db.from("audit_logs").insert({
     actor: perm.ctx.userId, action: "quote.converted", entity: "quotes", entity_id: q.id,
     before: { status: q.status }, after: { status: "converted", order_id: order.id, order_number: order.order_number, total_minor: order.total_minor },

@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import Link from "next/link";
 import { getAdminInventory } from "@/lib/admin/inventory";
 import { getStockAlertDemand } from "@/lib/stock-alerts/queries";
@@ -6,10 +7,11 @@ import { PageHeader, Card } from "@/components/admin/ui";
 import { formatLkDate } from "@/lib/format/date";
 
 export default async function AdminInventoryPage() {
+  await requirePerm("inventory:write");
   const [rows, demand] = await Promise.all([getAdminInventory(), getStockAlertDemand()]);
   return (
     <div className="space-y-6">
-      <PageHeader title="Inventory" description="Stock on hand across every variant. Edit a value and save to adjust." />
+      <PageHeader title="Inventory" description="Stock on hand across every variant. Edit a value, give a reason and save. Only the difference is applied, so orders placed meanwhile are kept." />
       {demand.length > 0 && (
         <Card>
           <h2 className="font-medium">Back-in-stock requests</h2>

@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import { getAdminOrders } from "@/lib/admin/queries";
 import { OrdersTable } from "@/components/admin/orders-table";
 import { PageHeader } from "@/components/admin/ui";
@@ -5,6 +6,7 @@ import { PageHeader } from "@/components/admin/ui";
 type SP = Record<string, string | string[] | undefined>;
 
 export default async function AdminOrdersPage({ searchParams }: { searchParams: Promise<SP> }) {
+  await requirePerm("orders:write");
   const sp = await searchParams;
   const status = typeof sp.status === "string" ? sp.status : undefined;
   const q = typeof sp.q === "string" ? sp.q : undefined;

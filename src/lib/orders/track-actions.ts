@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { hasSupabase } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { TOO_MANY, withinLimit } from "@/lib/security/rate-limit";
 import { demoOrders } from "@/lib/demo/data";
 import type { OrderStatus } from "@/lib/types";
 import {
@@ -72,6 +73,7 @@ export async function trackOrder(input: { orderNumber: string; contact: string }
     return { ok: true, order: toTracked(o, eventsFrom(o.activity), o.items.reduce((n, i) => n + i.quantity, 0)) };
   }
 
+  if (!(await withinLimit("track", orderNumber))) return { ok: false, error: TOO_MANY };
   const db = createAdminClient();
   const { data: o } = await db
     .from("orders")

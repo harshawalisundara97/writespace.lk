@@ -5,7 +5,7 @@ const h = vi.hoisted(() => ({
   responder: null as unknown as Responder,
   calls: [] as FakeCall[],
   perm: vi.fn(async (_p: string): Promise<{ ok: true; ctx: { userId: string } } | { ok: false; error: string }> => ({ ok: true, ctx: { userId: "admin-1" } })),
-  priced: vi.fn(async (_d: unknown) => {}),
+  priced: vi.fn(async (_d: unknown) => true),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));

@@ -5,13 +5,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabase } from "@/lib/env";
 import { BLOCKED_MESSAGE, isCustomerBlocked } from "@/lib/auth/blocked";
+import { TOO_MANY, withinLimit } from "@/lib/security/rate-limit";
 import { getCartLines } from "@/lib/cart/actions";
 import { getStoreSettings } from "@/lib/catalog/queries";
 import { quoteRequestSchema, quoteAcceptSchema } from "@/lib/validation/quote";
 import { buildQuoteItems, canAcceptQuote, quoteNumber, quoteTotals } from "@/lib/quotes/rules";
 import { sendQuoteRequestEmails, sendQuoteAcceptedStaff } from "@/lib/email/quote";
 
-export type QuoteRequestResult = { ok: true; quoteNumber: string; demo?: boolean } | { ok: false; error: string };
+export type QuoteRequestResult = { ok: true; quoteNumber: string; demo?: boolean; emailed?: boolean } | { ok: false; error: string };
 
 /** Turn the current cart into a quote request (TASK-NEXT-009b). The cart is left as is. */
 export async function requestQuote(raw: unknown): Promise<QuoteRequestResult> {
@@ -20,7 +21,8 @@ export async function requestQuote(raw: unknown): Promise<QuoteRequestResult> {
   const { website, qtys, company, phone, notes, contact_name, email } = parsed.data;
   const now = new Date();
   const number = quoteNumber(now, randomBytes(3).toString("hex"));
-  if (website) return { ok: true, quoteNumber: number }; // honeypot: pretend success
+  if (website) return { ok: false, error: "Could not send your request. Please try again." }; // trap field
+  if (!(await withinLimit("quote", email))) return { ok: false, error: TOO_MANY };
 
   const lines = await getCartLines();
   const items = buildQuoteItems(lines, qtys);
@@ -55,8 +57,8 @@ export async function requestQuote(raw: unknown): Promise<QuoteRequestResult> {
   });
 
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  await sendQuoteRequestEmails({ ...emailData, adminUrl: `${site}/admin/quotes/${quote.id}` }, process.env.CONTACT_INBOX ?? settings.support_email);
-  return { ok: true, quoteNumber: number };
+  const emailed = await sendQuoteRequestEmails({ ...emailData, adminUrl: `${site}/admin/quotes/${quote.id}` }, process.env.CONTACT_INBOX ?? settings.support_email);
+  return { ok: true, quoteNumber: number, emailed };
 }
 
 /** Buyer accepts a priced, unexpired quote via its secret link (TASK-NEXT-009d). */
@@ -65,6 +67,7 @@ export async function acceptQuote(raw: unknown): Promise<{ ok: true } | { ok: fa
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check the form" };
   if (!hasSupabase()) return { ok: false, error: "Demo mode — quotes can't be accepted." };
   const { token, po_number, ...addr } = parsed.data;
+  if (!(await withinLimit("quote_accept"))) return { ok: false, error: TOO_MANY };
   const db = createAdminClient();
   const { data: q } = await db.from("quotes")
     .select("id,quote_number,status,valid_until,contact_name,company,email,total_minor").eq("access_token", token).maybeSingle();

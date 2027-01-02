@@ -20,9 +20,9 @@ Stack: Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres/Auth/Sto
 | `src/app/` | Routes (App Router): storefront, auth, `/admin`, `/account`, API handlers |
 | `src/components/` | UI by area: `store/`, `admin/`, `account/`, `cart/`, `checkout/`, `auth/`, `i18n/`, `ui/` |
 | `src/lib/` | Server/business logic (see below) |
-| `src/middleware.ts` | Refreshes the Supabase session; gates `/admin/*` (requires an `admin_users` row) and `/account/*` (requires sign-in) |
-| `supabase/` | `migrations/` (0001–0023), `seed.sql`, `setup.sql` (one-shot paste), local `config.toml` |
-| `tests/` | `unit/` (Vitest, ~28 files), `e2e/` (Playwright) |
+| `src/middleware.ts` | Refreshes the Supabase session; returns a 503 maintenance page when production lacks the Supabase keys; gates `/admin/*` and `/api/admin/*` (requires an `admin_users` row) and `/account/*` (requires sign-in) |
+| `supabase/` | `migrations/` (0001–0036), `production/` (check, verify and first-admin scripts for the real database), `seed.sql`, `setup.sql` (one-shot paste), local `config.toml` |
+| `tests/` | `unit/` (Vitest, 52 files), `db/` (access and order tests on a throwaway Postgres), `e2e/` (Playwright) |
 | `public/` | Static SVGs (+ untracked `images/` demo product images) |
 
 ## Main entry points
@@ -43,12 +43,13 @@ Stack: Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres/Auth/Sto
 |---|---|
 | `supabase/` | `server.ts` (SSR client), `client.ts` (browser), `admin.ts` (service-role, server-only) |
 | `pricing/` | `money.ts` (integer minor units), `cart-total.ts`, `promotions-engine.ts` (pure, unit-tested) |
-| `payments/` | `provider.ts` (interface), `stripe.ts`, `payhere.ts` + `payhere-checkout.ts` (redirect + notify verify) + `payhere-refund.ts` (Merchant API OAuth + refund), `order-payment.ts` (shared markPaid/markFailed), `index.ts` (checkout selector + `paymentProviderByName` for refunds) |
+| `payments/` | `provider.ts` (interface), `stripe.ts`, `payhere.ts` + `payhere-checkout.ts` (redirect + notify verify) + `payhere-refund.ts` (Merchant API OAuth + refund), `online.ts` (is online payment set up), `order-payment.ts` (shared markPaid/markFailed), `index.ts` (checkout selector + `paymentProviderByName` for refunds) |
 | `orders/` | `state-machine.ts` (status transitions), `number.ts`, `tracking.ts` + `track-actions.ts` (guest `/track`) |
 | `auth/` | `guards.ts` (`requirePerm`), `permissions.ts` (permission registry + staff guards), `user.ts`, `actions.ts` |
 | `catalog/` | `queries.ts`, `search-action.ts`, `specs.ts` (spec fields/filters), `pricing-tiers.ts` (bulk pricing), `bundles.ts`, `variant-color.ts` |
 | `cart/` | `actions.ts`, `summary.ts`, `clear.ts` (post-order clear), `abandoned.ts` + `unsubscribe-actions.ts` (abandoned-cart email) |
-| `checkout/` | `actions.ts` (server-recomputed totals, order creation), `delivery.ts`, `cod.ts`, `gift.ts` |
+| `security/` | `form-token.ts` (signed checkout page, one order per page), `rate-limit.ts` (request limits, stored in the database) |
+| `checkout/` | `actions.ts` (server-recomputed totals; cash orders through `place_cod_order`, migration 0036), `delivery.ts`, `cod.ts`, `gift.ts` |
 | `reviews/` | `queries.ts`, `actions.ts`, `types.ts` |
 | `email/` | `order.ts` (order templates + `renderOrderEmail`), `enquiry.ts`, `quote.ts`, `marketing.ts` |
 | `booklist/` | `match.ts` (pure list parser + scorer), `actions.ts` (`matchBookList`) |
@@ -56,9 +57,9 @@ Stack: Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres/Auth/Sto
 | `loyalty/` | `rules.ts`, `service.ts` (earn/redeem/expire ledger), `queries.ts`, `admin-queries.ts` |
 | `quotes/` | B2B quotes: `rules.ts`, `actions.ts`, `queries.ts` (token view link) |
 | `i18n/` | si/ta/en: `config.ts`, `dictionaries.ts`, `server.ts`, `seo*.ts` (hreflang/canonical) |
-| `admin/` | server actions + admin queries: `catalog-queries`, `queries` (orders/dashboard/customers/refunds), `order-actions`, `product-actions`, `inventory-actions`/`inventory`, `promo-actions`, `category-actions`, `review-actions`, `customer-actions`/`customer-queries`, `settings-actions`, `staff-actions`, `csv-actions`, `bundle-*`, `quote-*`, `reports`/`report-queries` |
+| `admin/` | server actions + admin queries: `catalog-queries`, `queries` (orders/dashboard/customers/refunds), `order-actions`, `product-actions`, `inventory-actions`/`inventory`, `promo-actions`, `category-actions`, `review-actions`, `customer-actions`/`customer-queries`, `settings-actions`, `staff-actions`, `csv-actions` + `csv-plan` (checks rows before saving), `stock` (the one way to change stock), `product-form-values`, `number-input`, `bundle-*`, `quote-*`, `reports`/`report-queries` |
 | `account/` | `queries.ts`, `actions.ts`, `wishlist.ts`, `addresses.ts` (address book) |
-| `validation/` | Zod schemas: `checkout.ts`, `product.ts`, `admin.ts`, `address.ts`, `bundle.ts`, `quote.ts` |
+| `validation/` | Zod schemas: `checkout.ts`, `product.ts`, `admin.ts`, `address.ts`, `bundle.ts`, `quote.ts`, `phone.ts` (Sri Lankan numbers) |
 | `demo/data.ts` | In-repo fixtures used when Supabase is not configured |
 | `env.ts`, `types.ts`, `utils.ts`, `newsletter.ts` | Env guard, shared types, helpers |
 
@@ -69,7 +70,7 @@ Stack: Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres/Auth/Sto
 - **Pricing/promotions:** `src/lib/pricing/` (tested by `tests/unit/pricing.test.ts`).
 - **Order lifecycle:** `src/lib/orders/state-machine.ts` + `src/lib/admin/order-actions.ts` (transitions, refunds, emails).
 - **Email templates / preview:** `src/lib/email/order.ts`; preview at `GET /api/email-preview?type=confirmation|shipped|refunded`.
-- **Auth/RLS boundary:** `src/middleware.ts`, `src/lib/auth/guards.ts`, SQL policies in `supabase/migrations/0002_rls.sql` (and `setup.sql`).
+- **Auth/RLS boundary:** `src/middleware.ts`, `src/lib/auth/guards.ts`, SQL policies and grants in `supabase/migrations/0035_explicit_api_grants.sql` (replaces all earlier ones; also in `setup.sql`).
 
 ## Important configuration files
 
@@ -81,7 +82,7 @@ Stack: Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres/Auth/Sto
 | `vitest.config.ts` | Unit test config |
 | `playwright.config.ts` | E2E config |
 | `.env.example` (tracked) / `.env` (gitignored) | Supabase/Stripe/Resend keys, `NEXT_PUBLIC_SITE_URL` |
-| `supabase/setup.sql` | One-shot schema + RLS + functions + seed for the Supabase SQL editor |
+| `supabase/setup.sql` | Local/demo only: one-shot schema + sample data. Production uses [PRODUCTION_DATABASE_SETUP.md](PRODUCTION_DATABASE_SETUP.md) |
 
 ## Build and test commands
 
@@ -93,6 +94,7 @@ Stack: Next.js 16 (App Router, TypeScript strict) · Supabase (Postgres/Auth/Sto
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm test` / `npm run test:watch` | Vitest unit tests |
+| `npm run test:db` | Database access and order tests (needs Postgres 15+ installed; never touches Supabase) |
 | `npm run e2e` | Playwright E2E (`tests/e2e/storefront.spec.ts`) |
 | `npm run db:push` | Apply Supabase migrations |
 | `npm run db:seed` | Load `supabase/seed.sql` |

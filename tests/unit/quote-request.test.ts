@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   lines: [] as unknown[],
   emails: vi.fn(async () => {}),
 }));
+vi.mock("@/lib/security/rate-limit", () => ({ TOO_MANY: "Too many", withinLimit: async () => true }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/cart/actions", () => ({ getCartLines: async () => h.lines }));
 vi.mock("@/lib/catalog/queries", () => ({ getStoreSettings: async () => ({ currency: "LKR", support_email: "shop@example.test" }) }));
@@ -59,8 +60,8 @@ describe("requestQuote", () => {
     expect(await requestQuote(form)).toEqual({ ok: false, error: "Add items to your cart before requesting a quote" });
     expect((await requestQuote({ ...form, email: "nope" })).ok).toBe(false);
   });
-  it("silently drops honeypot submissions", async () => {
-    expect((await requestQuote({ ...form, website: "spam" })).ok).toBe(true);
+  it("refuses trap-field submissions without claiming success", async () => {
+    expect((await requestQuote({ ...form, website: "spam" })).ok).toBe(false);
     expect(h.calls).toHaveLength(0);
     expect(h.emails).not.toHaveBeenCalled();
   });

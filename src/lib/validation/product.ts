@@ -12,7 +12,8 @@ export const variantSchema = z.object({
   name: z.string().max(120).optional().or(z.literal("")),
   price_minor: z.number().int().min(0),
   compare_at_minor: z.number().int().min(0).nullable().optional(),
-  on_hand: z.number().int().min(0),
+  /** Units to add or remove; for a new variant, its first count. Never the on-hand total (WS-004). */
+  stock_change: z.number().int().default(0),
   low_stock_threshold: z.number().int().min(0).default(5),
   is_active: z.boolean().default(true),
 });

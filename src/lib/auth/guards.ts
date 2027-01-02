@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AppRole } from "@/lib/types";
-import { hasSupabase } from "@/lib/env";
+import { isBackendReady, isDemoAdminAllowed } from "@/lib/env";
 import { hasPermission, type Permission } from "@/lib/auth/permissions";
 
 export interface AdminContext {
@@ -14,7 +14,8 @@ export interface AdminContext {
 
 // Resolve the current admin/staff context, or null if not an admin.
 export async function getAdminContext(): Promise<AdminContext | null> {
-  if (!hasSupabase()) return { userId: "demo-admin", role: "admin", permissions: [] };
+  if (isDemoAdminAllowed()) return { userId: "demo-admin", role: "admin", permissions: [] };
+  if (!isBackendReady()) return null; // can't check who this is, so nobody is an admin
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
@@ -42,10 +43,10 @@ export async function requireAdminRole(): Promise<AdminContext> {
   return ctx;
 }
 
-// Throw-style check for server actions.
+// Hard gate for admin pages that need a permission: staff without it go back to the dashboard.
 export async function requirePerm(permission: Permission): Promise<AdminContext> {
   const ctx = await requireAdmin();
-  if (!can(ctx, permission)) throw new Error("Forbidden: missing permission " + permission);
+  if (!can(ctx, permission)) redirect("/admin");
   return ctx;
 }
 

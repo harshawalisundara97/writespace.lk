@@ -1,4 +1,5 @@
-// AUD-04: the cart is cleared after an order (COD placed / online paid), and failed
+// AUD-04, online orders: the cart is cleared once paid, and failed
+// (Cash orders are one database transaction: tests/db/orders.sh and order-protection.test.ts.)
 // order_items / payments inserts release the hold and cancel the order.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createFakeDb, type FakeCall, type Responder } from "./helpers/fake-db";
@@ -9,6 +10,8 @@ const h = vi.hoisted(() => ({
   intent: vi.fn(async (_i: unknown) => ({ providerPaymentId: "pi_1", clientSecret: "sec", provider: "stripe" })),
   confirm: vi.fn(async (_d: unknown) => {}),
 }));
+vi.mock("@/lib/security/rate-limit", () => ({ TOO_MANY: "Too many", withinLimit: async () => true }));
+vi.mock("@/lib/security/form-token", () => ({ verifyFormToken: () => ({ ok: true, key: "page-1" }) }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ ...createFakeDb((c) => h.responder(c)).db, rpc: h.rpc }) }));
@@ -53,19 +56,12 @@ const cartDelete = () => calls.find((c) => c.table === "cart_items" && c.op === 
 beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost:54321";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon";
+  Object.assign(process.env, { PAYMENT_PROVIDER: "stripe", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x", NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_x" });
   calls = [];
   vi.clearAllMocks();
 });
 
 describe("createCheckout — cart clearing", () => {
-  it("stores the cart on the order and clears the purchased lines after a COD order", async () => {
-    h.responder = db();
-    expect(await createCheckout(input("cod"))).toMatchObject({ ok: true, orderId: "o1", provider: "cod" });
-    expect(calls.find((c) => c.table === "orders" && c.op === "insert")!.payload).toMatchObject({ cart_id: "cart-1" });
-    expect(rpcNames()).toEqual(["reserve_stock", "commit_stock"]);
-    expect(cartDelete()?.filters).toEqual([["cart_id", "cart-1"], ["variant_id:in", ["v1"]]]);
-  });
-
   it("does not clear the cart when an online checkout only starts payment", async () => {
     h.responder = db();
     expect(await createCheckout(input("online"))).toMatchObject({ ok: true, orderId: "o1", clientSecret: "sec" });
@@ -90,15 +86,6 @@ describe("createCheckout — insert failures", () => {
     expect(rpcNames()).toEqual(["reserve_stock", "release_stock"]);
     expect(orderUpdate()).toMatchObject({ status: "cancelled" });
     expect(h.intent).not.toHaveBeenCalled();
-  });
-
-  it("COD payments insert error: releases before committing stock, keeps the cart", async () => {
-    h.responder = db({ payments: true });
-    expect(await createCheckout(input("cod"))).toEqual({ ok: false, error: "Could not place order. Please try again." });
-    expect(rpcNames()).toEqual(["reserve_stock", "release_stock"]);
-    expect(orderUpdate()).toMatchObject({ status: "cancelled" });
-    expect(cartDelete()).toBeUndefined();
-    expect(h.confirm).not.toHaveBeenCalled();
   });
 });
 

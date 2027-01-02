@@ -1,9 +1,11 @@
+import { requirePerm } from "@/lib/auth/guards";
 import { getAdminCategories, getAdminCollections } from "@/lib/admin/catalog-queries";
 import { CategoriesManager } from "@/components/admin/categories-manager";
 import { PageHeader } from "@/components/admin/ui";
 import type { Collection } from "@/lib/types";
 
 export default async function AdminCategoriesPage() {
+  await requirePerm("products:write");
   const [categories, collections] = await Promise.all([getAdminCategories(), getAdminCollections()]);
   return (
     <div className="space-y-6">

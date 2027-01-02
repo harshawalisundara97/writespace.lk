@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phoneSchema } from "@/lib/validation/phone";
 import { QUOTE_MAX_QTY } from "@/lib/quotes/rules";
 
 // Quote request from the cart (TASK-NEXT-009b).
@@ -6,7 +7,7 @@ export const quoteRequestSchema = z.object({
   contact_name: z.string().trim().min(2, "Enter your name").max(120),
   company: z.string().trim().max(120).optional().or(z.literal("")),
   email: z.string().trim().email("Enter a valid email").max(200),
-  phone: z.string().trim().max(20).optional().or(z.literal("")),
+  phone: z.literal("").or(phoneSchema).optional(),
   notes: z.string().trim().max(1000, "Notes: 1000 characters max").optional().or(z.literal("")),
   // variant_id → requested quantity (may exceed stock; admin confirms availability).
   qtys: z.record(z.string().uuid().or(z.string().min(1).max(64)), z.number().int().min(0).max(QUOTE_MAX_QTY, `${QUOTE_MAX_QTY.toLocaleString()} units max per line`)).default({}),
@@ -37,7 +38,7 @@ export const quoteAcceptSchema = z.object({
   city: z.string().trim().min(2, "Enter the city").max(100),
   district: z.string().trim().max(40).optional().or(z.literal("")),
   postal_code: z.string().trim().max(20).optional().or(z.literal("")),
-  phone: z.string().trim().min(7, "Enter a phone number for the courier").max(20),
+  phone: phoneSchema,
   po_number: z.string().trim().max(60, "PO number: 60 characters max").optional().or(z.literal("")),
 });
 export type QuoteAcceptInput = z.input<typeof quoteAcceptSchema>;

@@ -42,11 +42,13 @@ export function renderQuoteRequestStaff(d: QuoteRequestEmail): { subject: string
   return { subject: `New quote request ${d.quoteNumber}${d.company ? ` — ${d.company}` : ""}`, html: shell("New quote request", body) };
 }
 
-export async function sendQuoteRequestEmails(d: QuoteRequestEmail, staffInbox: string | null): Promise<void> {
-  await Promise.all([
+/** True when the buyer's copy was accepted for sending. */
+export async function sendQuoteRequestEmails(d: QuoteRequestEmail, staffInbox: string | null): Promise<boolean> {
+  const [buyer] = await Promise.all([
     sendEmail(d.email, renderQuoteReceived(d)),
-    staffInbox ? sendEmail(staffInbox, renderQuoteRequestStaff(d)) : Promise.resolve(true),
-  ]).catch(() => {});
+    staffInbox ? sendEmail(staffInbox, renderQuoteRequestStaff(d)) : Promise.resolve(false),
+  ]).catch(() => [false]);
+  return buyer;
 }
 
 // ---- quote priced (TASK-NEXT-009c) ----
@@ -81,8 +83,8 @@ export function renderQuotePriced(d: QuotePricedEmail): { subject: string; html:
   return { subject: `Your quote ${d.quoteNumber} is ready`, html: shell("Your quote is ready", body) };
 }
 
-export async function sendQuotePriced(d: QuotePricedEmail): Promise<void> {
-  await sendEmail(d.to, renderQuotePriced(d)).catch(() => {});
+export async function sendQuotePriced(d: QuotePricedEmail): Promise<boolean> {
+  return sendEmail(d.to, renderQuotePriced(d)).catch(() => false);
 }
 
 // ---- quote accepted (TASK-NEXT-009d) ----

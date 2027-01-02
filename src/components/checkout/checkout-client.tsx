@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { loadStripe, type Stripe } from "@stripe/stripe-js";
+import type { Stripe } from "@stripe/stripe-js";
+// "/pure" doesn't load Stripe's script until loadStripe is called (never, when cash only).
+import { loadStripe } from "@stripe/stripe-js/pure";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
@@ -52,14 +54,18 @@ function addrToInput(a: SavedAddress, email: string): AddressInput {
 }
 
 export function CheckoutClient({
-  lines, totals, deliveryTotals, deliveryMethods, currency, publishableKey, siteUrl, savedAddresses, defaultEmail, cod, gift, loyalty,
+  lines, totals, deliveryTotals, deliveryMethods, currency, publishableKey, siteUrl, savedAddresses, defaultEmail, cod, gift, loyalty, onlineEnabled, formToken = "",
 }: {
   lines: CartLine[]; totals: Totals; deliveryTotals: DeliveryTotals; deliveryMethods: DeliveryMethod[]; currency: string; publishableKey: string | null; siteUrl: string; savedAddresses: SavedAddress[]; defaultEmail: string; cod: CodSettings; gift: GiftSettings;
+  /** A payment gateway is fully configured (isOnlinePaymentReady). Off = cash on delivery only. */
+  onlineEnabled: boolean;
+  /** Proves this page was opened with this cart; one page places at most one order. */
+  formToken?: string;
   /** Present only for a signed-in shopper with loyalty enabled. */
   loyalty?: { settings: LoyaltySettings; balance: number } | null;
 }) {
   const router = useRouter();
-  const [payment, setPayment] = useState<PaymentMethodId>("online");
+  const [payment, setPayment] = useState<PaymentMethodId>(onlineEnabled ? "online" : "cod");
   const [district, setDistrict] = useState("");
   const [method, setMethod] = useState<DeliveryMethodId>(
     deliveryMethods.some((m) => m.id === DEFAULT_DELIVERY_METHOD) ? DEFAULT_DELIVERY_METHOD : (deliveryMethods[0]?.id ?? DEFAULT_DELIVERY_METHOD),
@@ -70,6 +76,7 @@ export function CheckoutClient({
   // COD eligibility ignores the district until one is chosen (checked again on submit and server-side).
   const codCheck = codEligibility(cod, { orderTotalMinor: baseTotal, deliveryMethod: method, district: district || SL_DISTRICTS.find((d) => cod.cod_districts.includes(d)) });
   const payCod = payment === "cod" && codCheck.ok;
+  const canOrder = onlineEnabled || codCheck.ok;
   const codFee = payCod ? cod.cod_fee_minor : 0;
   const [giftWrap, setGiftWrap] = useState(false);
   const [giftMessage, setGiftMessage] = useState("");
@@ -93,6 +100,7 @@ export function CheckoutClient({
   const [orderId, setOrderId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [website, setWebsite] = useState(""); // trap field
 
   const stripePromise = useMemo<Promise<Stripe | null> | null>(
     () => (publishableKey ? loadStripe(publishableKey) : null),
@@ -117,7 +125,9 @@ export function CheckoutClient({
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const res = await createCheckout({ ...address, delivery_method: method, payment_method: payCod ? "cod" : "online", district, gift_wrap: wrap, gift_message: wrap ? giftMessage : "", loyalty_points: points });
+    // A lost connection is not a success: say so, and a second try finds the first order if it went through.
+    const res = await createCheckout({ form_token: formToken, website, ...address, delivery_method: method, payment_method: onlineEnabled && !payCod ? "online" : "cod", district, gift_wrap: wrap, gift_message: wrap ? giftMessage : "", loyalty_points: points })
+      .catch(() => ({ ok: false as const, error: "We couldn't reach the shop. Check your connection and try again. You won't be charged or ordered twice.", orderId: undefined, provider: undefined, redirectUrl: undefined, redirectFields: undefined, clientSecret: undefined }));
     setLoading(false);
     if (!res.ok) { setError(res.error ?? "Something went wrong"); return; }
     setOrderId(res.orderId ?? null);
@@ -194,7 +204,7 @@ export function CheckoutClient({
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Full name" value={address.full_name} onChange={(v) => set("full_name", v)} required />
               <Field label="Email" type="email" value={address.email} onChange={(v) => set("email", v)} required />
-              <Field label="Phone" value={address.phone} onChange={(v) => set("phone", v)} required />
+              <Field label="Phone" type="tel" value={address.phone} onChange={(v) => set("phone", v)} required />
               {needsAddress && (
                 <>
                   <Field label="City" value={address.city} onChange={(v) => set("city", v)} required />
@@ -275,7 +285,7 @@ export function CheckoutClient({
                 <h2 className="pt-2 font-display text-xl font-semibold">Payment</h2>
                 <fieldset className="grid gap-3">
                   <legend className="sr-only">Payment method</legend>
-                  <PayOption id="online" active={!payCod} onPick={setPayment} label="Pay online" note="Card or other online payment" fee="" />
+                  {onlineEnabled && <PayOption id="online" active={!payCod} onPick={setPayment} label="Pay online" note="Card or other online payment" fee="" />}
                   <PayOption
                     id="cod" active={payCod} onPick={setPayment} disabled={!codCheck.ok}
                     label={method === "pickup" ? "Pay at the store" : "Cash on delivery"}
@@ -285,9 +295,13 @@ export function CheckoutClient({
                 </fieldset>
               </>
             )}
-            {error && <p className="text-sm text-accent">{error}</p>}
-            <Button type="submit" size="lg" disabled={loading}>
-              {loading ? "Setting up…" : payCod ? "Place order" : "Continue to payment"}
+            {!cod.cod_enabled && !onlineEnabled && (
+              <p role="status" className="rounded-xl border border-line bg-paper-2 p-4 text-sm">We&apos;re not taking orders right now. Your cart is saved, so please check back soon.</p>
+            )}
+            <div aria-hidden className="absolute -left-[9999px]"><label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label></div>
+            {error && <p role="alert" className="text-sm text-accent">{error}</p>}
+            <Button type="submit" size="lg" disabled={loading || !canOrder}>
+              {loading ? "Setting up…" : onlineEnabled && !payCod ? "Continue to payment" : "Place order"}
             </Button>
           </form>
         ) : stripePromise ? (

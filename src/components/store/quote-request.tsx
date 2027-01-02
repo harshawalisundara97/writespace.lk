@@ -17,6 +17,7 @@ export function QuoteRequestForm({ lines, currency, defaults }: { lines: Line[];
   const [form, setForm] = useState({ contact_name: defaults.contact_name, company: "", email: defaults.email, phone: "", notes: "", website: "" });
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [emailed, setEmailed] = useState(false);
   const [pending, start] = useTransition();
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -29,7 +30,7 @@ export function QuoteRequestForm({ lines, currency, defaults }: { lines: Line[];
     setError(null);
     start(async () => {
       const res = await requestQuote({ ...form, qtys: Object.fromEntries(lines.map((l) => [l.variant_id, qtyOf(l.variant_id)])) });
-      if (res.ok) setDone(res.quoteNumber);
+      if (res.ok) { setEmailed(res.emailed === true); setDone(res.quoteNumber); }
       else setError(res.error);
     });
   }
@@ -39,7 +40,7 @@ export function QuoteRequestForm({ lines, currency, defaults }: { lines: Line[];
       <div role="status" className="mt-8 rounded-2xl border border-line bg-paper-2 p-8 text-center">
         <CheckCircle2 className="mx-auto h-10 w-10 text-brand" aria-hidden />
         <h2 className="mt-3 font-display text-2xl font-semibold">Request sent</h2>
-        <p className="mt-2 text-ink-soft">Your reference is <strong className="text-ink">{done}</strong>. We&apos;ve emailed a copy to {form.email} and will reply with prices, usually within one working day.</p>
+        <p className="mt-2 text-ink-soft">Your reference is <strong className="text-ink">{done}</strong>. {emailed ? <>We&apos;ve emailed a copy to {form.email}.</> : <>Please note it down, as we couldn&apos;t email you a copy.</>} We&apos;ll reply with prices, usually within one working day.</p>
         <Link href="/products"><Button className="mt-5" variant="outline">Keep browsing</Button></Link>
       </div>
     );

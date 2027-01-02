@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phoneSchema } from "@/lib/validation/phone";
 import { PAYMENT_METHOD_IDS } from "@/lib/checkout/cod";
 import { GIFT_MESSAGE_MAX } from "@/lib/checkout/gift";
 import { DELIVERY_METHOD_IDS, DEFAULT_DELIVERY_METHOD, deliveryMethod } from "@/lib/checkout/delivery";
@@ -6,7 +7,7 @@ import { DELIVERY_METHOD_IDS, DEFAULT_DELIVERY_METHOD, deliveryMethod } from "@/
 export const addressSchema = z.object({
   full_name: z.string().min(2, "Enter your name").max(120),
   email: z.string().email("Enter a valid email"),
-  phone: z.string().min(7, "Enter a phone number").max(20),
+  phone: phoneSchema,
   line1: z.string().min(3, "Enter your address").max(200),
   line2: z.string().max(200).optional().or(z.literal("")),
   city: z.string().min(2, "Enter your city").max(100),
@@ -31,6 +32,10 @@ export const checkoutSchema = addressSchema
     gift_wrap: z.boolean().default(false),
     // Loyalty points to redeem (TASK-NEXT-008c); re-checked against balance + cap server-side.
     loyalty_points: z.number().int("Points must be a whole number").min(0).max(10_000_000).default(0),
+    // Issued with the checkout page (src/lib/security/form-token.ts).
+    form_token: z.string().max(200).default(""),
+    // Trap field: people never see it, bots fill it in.
+    website: z.string().max(500).optional(),
     gift_message: z.string().max(GIFT_MESSAGE_MAX, `Gift message: ${GIFT_MESSAGE_MAX} characters max`).optional().or(z.literal("")),
   })
   .superRefine((v, ctx) => {

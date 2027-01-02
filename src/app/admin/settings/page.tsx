@@ -1,3 +1,4 @@
+import { requirePerm } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasSupabase } from "@/lib/env";
 import { demoSettings } from "@/lib/demo/data";
@@ -8,6 +9,7 @@ import { toLoyaltySettings } from "@/lib/loyalty/rules";
 import { SettingsForm } from "@/components/admin/settings-form";
 
 export default async function AdminSettingsPage() {
+  await requirePerm("settings:write");
   const db = hasSupabase() ? createAdminClient() : null;
   const { data } = db ? await db.from("store_settings").select("*").eq("id", 1).maybeSingle() : { data: demoSettings };
   const initial = {
